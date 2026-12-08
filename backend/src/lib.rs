@@ -2,7 +2,6 @@ pub mod cron;
 pub mod crons;
 pub mod messages;
 pub mod outbox;
-pub mod watch;
 
 #[cfg(doctest)]
 mod doctests;

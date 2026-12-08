@@ -224,7 +224,6 @@ pub struct Claimed {
 pub enum SlotRun {
     Claimed(Claimed),
     Taken,
-    SwitchedOff,
 }
 
 impl SlotRun {
@@ -233,8 +232,34 @@ impl SlotRun {
         match self {
             Self::Claimed(_) => "claimed",
             Self::Taken => "taken",
-            Self::SwitchedOff => "switched-off",
         }
+    }
+}
+
+pub const KEYS_MAX: usize = 16;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Keys {
+    keys: Vec<Key>,
+    count: u16,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeysError {
+    SameKey(Key),
+    TooMany(usize),
+}
+
+impl Keys {
+    pub fn new(keys: Vec<Key>) -> Result<Self, KeysError> {
+        let fits = u16::try_from(keys.len()).ok().filter(|count| usize::from(*count) <= KEYS_MAX);
+        let count = fits.ok_or(KeysError::TooMany(keys.len()))?;
+        for (index, key) in keys.iter().enumerate() {
+            if keys[..index].contains(key) {
+                return Err(KeysError::SameKey(*key));
+            }
+        }
+        Ok(Self { keys, count })
     }
 }
 
@@ -274,25 +299,20 @@ pub async fn claim(
         crate::schema::cron_runs::error.eq(None::<CronError>),
     ));
     let abandoned = abandon.execute_at_most_one(connection).await?;
-    let switched_on = crate::queries::crons::switched_on(connection, key).await?;
-    let run = if switched_on {
-        let insert = diesel::insert_into(crate::schema::cron_runs::table)
-            .values((
-                crate::schema::cron_runs::key.eq(key),
-                crate::schema::cron_runs::interval_ms.eq(interval.milliseconds()),
-                crate::schema::cron_runs::slot.eq(slot),
-                crate::schema::cron_runs::started_at.eq(now),
-                crate::schema::cron_runs::deadline.eq(now.get() + timeout.get()),
-                crate::schema::cron_runs::finished_at.eq(None::<crate::TransactionAt>),
-                crate::schema::cron_runs::outcome.eq(None::<Outcome>),
-                crate::schema::cron_runs::error.eq(None::<CronError>),
-            ))
-            .on_conflict_do_nothing();
-        let claimed = insert.execute_at_most_one(connection).await?;
-        if claimed { SlotRun::Claimed(Claimed { key, slot }) } else { SlotRun::Taken }
-    } else {
-        SlotRun::SwitchedOff
-    };
+    let insert = diesel::insert_into(crate::schema::cron_runs::table)
+        .values((
+            crate::schema::cron_runs::key.eq(key),
+            crate::schema::cron_runs::interval_ms.eq(interval.milliseconds()),
+            crate::schema::cron_runs::slot.eq(slot),
+            crate::schema::cron_runs::started_at.eq(now),
+            crate::schema::cron_runs::deadline.eq(now.get() + timeout.get()),
+            crate::schema::cron_runs::finished_at.eq(None::<crate::TransactionAt>),
+            crate::schema::cron_runs::outcome.eq(None::<Outcome>),
+            crate::schema::cron_runs::error.eq(None::<CronError>),
+        ))
+        .on_conflict_do_nothing();
+    let claimed = insert.execute_at_most_one(connection).await?;
+    let run = if claimed { SlotRun::Claimed(Claimed { key, slot }) } else { SlotRun::Taken };
     Ok(Claim { now: now.get(), slot, run, abandoned })
 }
 

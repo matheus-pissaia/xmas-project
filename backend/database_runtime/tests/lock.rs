@@ -298,7 +298,7 @@ async fn closed_sessions_refuse_new_locks_migrations_and_capacity_checks() {
         Err(database_runtime::lock::Error::Closed)
     ));
     assert!(matches!(
-        sessions.listen(database_runtime::listen::Channel::Watch).await,
+        sessions.listen(database_runtime::listen::Channel::Outbox).await,
         Err(database_runtime::listen::Error::Closed)
     ));
     assert!(matches!(

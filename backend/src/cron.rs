@@ -1,5 +1,4 @@
 pub use database::queries::cron_runs::{OVERDUE_AFTER, TIMEOUT_MAX, TIMEOUT_MIN};
-pub use features::cron::{Scheduled, Spec};
 use tracing::Instrument as _;
 
 #[derive(Clone)]
@@ -36,7 +35,7 @@ pub const CONNECTIONS_EXTRA: usize = BUILT_IN_COUNT + 1;
 
 pub const CRONS_MAX: usize = stop::TASKS_MAX;
 
-const _: () = assert!(CRONS_MAX <= database::queries::crons::SWITCHES_MAX);
+const _: () = assert!(CRONS_MAX <= database::queries::cron_runs::KEYS_MAX);
 
 pub const RETRY_AFTER: std::time::Duration = std::time::Duration::from_secs(5);
 
@@ -165,8 +164,6 @@ where
 
 pub struct Schedule {
     crons: Vec<&'static Cron>,
-    specs: Vec<features::cron::Spec>,
-    keys: database::queries::crons::Keys,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -195,34 +192,18 @@ impl std::fmt::Display for ScheduleError {
 
 impl std::error::Error for ScheduleError {}
 
-impl features::cron::Schedule for Schedule {
-    fn specs(&self) -> &[features::cron::Spec] {
-        &self.specs
-    }
-
-    fn keys(&self) -> &database::queries::crons::Keys {
-        &self.keys
-    }
-}
-
 impl Schedule {
     pub fn new(crons: &'static [Cron]) -> Result<Self, ScheduleError> {
         let crons: Vec<&'static Cron> = BUILT_IN.into_iter().chain(crons).collect();
         if crons.len() > CRONS_MAX {
             return Err(ScheduleError::TooMany(crons.len()));
         }
-        let specs: Vec<features::cron::Spec> = crons
-            .iter()
-            .map(|cron| features::cron::Spec {
-                key: cron.key,
-                interval: cron.interval,
-                timeout: cron.timeout,
-            })
-            .collect();
-        let keys = database::queries::crons::Keys::new(specs.iter().map(|spec| spec.key).collect())
+        database::queries::cron_runs::Keys::new(crons.iter().map(|cron| cron.key).collect())
             .map_err(|error| match error {
-                database::queries::crons::KeysError::SameKey(key) => ScheduleError::SameKey(key),
-                database::queries::crons::KeysError::TooMany(count) => {
+                database::queries::cron_runs::KeysError::SameKey(key) => {
+                    ScheduleError::SameKey(key)
+                },
+                database::queries::cron_runs::KeysError::TooMany(count) => {
                     ScheduleError::TooMany(count)
                 },
             })?;
@@ -230,25 +211,12 @@ impl Schedule {
         if runs > RUNS_PER_PRUNE_MAX {
             return Err(ScheduleError::TooFrequent(runs));
         }
-        Ok(Self { crons, specs, keys })
+        Ok(Self { crons })
     }
 
     #[must_use]
     pub fn crons(&self) -> &[&'static Cron] {
         &self.crons
-    }
-
-    #[must_use]
-    pub const fn keys(&self) -> &database::queries::crons::Keys {
-        &self.keys
-    }
-
-    #[must_use]
-    pub fn find(
-        &self,
-        key: database::queries::cron_runs::KeyName<'_>,
-    ) -> Option<features::cron::Scheduled<Self>> {
-        features::cron::find(self, key)
     }
 }
 
@@ -744,24 +712,6 @@ mod tests {
         assert_eq!(too_frequent, crate::cron::ScheduleError::TooFrequent(360_002 + 3));
         let said = "crons that finish 360005 runs an hour, where the prune keeps up with 100000";
         assert_eq!(too_frequent.to_string(), said);
-    }
-
-    #[test]
-    fn a_schedule_finds_each_of_its_crons_by_key_and_no_other() {
-        let schedule = crate::cron::Schedule::new(&UNIQUE).unwrap();
-
-        for key in ["prune-cron-runs", "a", "b"] {
-            let parsed = database::queries::cron_runs::KeyName::parse(key).unwrap();
-            let found = schedule.find(parsed).map(|cron| cron.key().get());
-            assert_eq!(found, Some(key));
-        }
-        for key in ["c", "a-removed-cron"] {
-            let parsed = database::queries::cron_runs::KeyName::parse(key).unwrap();
-            assert!(schedule.find(parsed).is_none(), "{key}");
-        }
-        for key in ["Not A Key", ""] {
-            assert!(database::queries::cron_runs::KeyName::parse(key).is_none(), "{key}");
-        }
     }
 
     #[test]

@@ -42,15 +42,15 @@ fn the_key_check_is_a_known_tag_under_its_key_alone() {
 }
 
 #[test]
-fn an_admin_s_email_is_a_known_tag_in_any_case_and_not_a_secret_s() {
+fn a_user_s_email_is_a_known_tag_in_any_case_and_not_a_secret_s() {
     const EMAIL: [u8; blind_index::TAG_BYTES] = [
-        0x00, 0x03, 0x7f, 0xe7, 0xb0, 0x83, 0xd7, 0x6b, 0x87, 0x42, 0x4b, 0x15, 0xf4, 0x8d, 0xa1,
-        0x15, 0x61, 0x63, 0x6f, 0x34, 0xf8, 0x4a, 0xdd, 0xc2, 0x2b, 0x35, 0x17, 0xdd, 0x69, 0xee,
-        0xf1, 0xc3, 0x68, 0x9a,
+        0x00, 0x03, 0x0b, 0x42, 0x57, 0xe2, 0x98, 0x64, 0x04, 0xb7, 0x60, 0xf2, 0x16, 0x59, 0x55,
+        0xf6, 0xf4, 0xe5, 0x44, 0x14, 0xe6, 0x27, 0x43, 0xff, 0xec, 0xfc, 0x78, 0x7e, 0xea, 0xae,
+        0xc0, 0x02, 0x91, 0xe6,
     ];
     let indexes = blind_index::testing::indexes();
     let email =
-        |email: &str| *blind_index::AdminEmailLowerBlindIndex::generate(&indexes, email).as_bytes();
+        |email: &str| *blind_index::UserEmailLowerBlindIndex::generate(&indexes, email).as_bytes();
 
     for spelling in ["admin@example.com", "Admin@Example.com", "ADMIN@EXAMPLE.COM"] {
         assert_eq!(email(spelling), EMAIL, "{spelling}");
@@ -59,26 +59,6 @@ fn an_admin_s_email_is_a_known_tag_in_any_case_and_not_a_secret_s() {
         assert_ne!(email(other), EMAIL, "{other:?}");
     }
     assert_ne!(email("admin@example.com"), tag(&indexes, "admin@example.com"));
-}
-
-#[test]
-fn a_recovery_code_is_a_known_tag_of_its_bytes_and_not_an_email_s() {
-    const CODE: [u8; blind_index::TAG_BYTES] = [
-        0x00, 0x04, 0x8e, 0x28, 0x7f, 0x7f, 0x2c, 0xb4, 0x23, 0x8e, 0x36, 0xc8, 0xd7, 0xaa, 0x16,
-        0xd3, 0x1e, 0xb4, 0x9d, 0x01, 0x76, 0x9b, 0xa4, 0x3b, 0x2d, 0x3f, 0x92, 0x68, 0x18, 0x7d,
-        0x64, 0x45, 0xd9, 0xeb,
-    ];
-    let indexes = blind_index::testing::indexes();
-    let code = |code: &[u8; blind_index::AdminRecoveryCodeBlindIndex::CODE_BYTES]| {
-        *blind_index::AdminRecoveryCodeBlindIndex::generate(&indexes, code).as_bytes()
-    };
-
-    assert_eq!(code(b"foobafooba"), CODE);
-    for other in [b"foobafoobb", b"FOOBAFOOBA", b"\0foobafoob"] {
-        assert_ne!(code(other), CODE, "{other:?}");
-    }
-    let email = blind_index::AdminEmailLowerBlindIndex::generate(&indexes, "foobafooba");
-    assert_ne!(code(b"foobafooba"), *email.as_bytes());
 }
 
 #[test]
@@ -150,7 +130,7 @@ fn texts() -> impl proptest::strategy::Strategy<Value = String> {
 fn a_secret_and_an_email_each_give_the_tag_of_their_lowercase_in_any_case() {
     let indexes = blind_index::testing::indexes();
     let email =
-        |email: &str| *blind_index::AdminEmailLowerBlindIndex::generate(&indexes, email).as_bytes();
+        |email: &str| *blind_index::UserEmailLowerBlindIndex::generate(&indexes, email).as_bytes();
     let flips = (texts(), proptest::arbitrary::any::<u16>());
     let seen = std::cell::RefCell::new(std::collections::BTreeSet::new());
     runner()
@@ -219,7 +199,7 @@ fn values_whose_lowercase_differs_give_tags_that_differ() {
 
             proptest::prop_assert_ne!(tag(&indexes, &edited), tag(&indexes, &text));
             let email = |email: &str| {
-                *blind_index::AdminEmailLowerBlindIndex::generate(&indexes, email).as_bytes()
+                *blind_index::UserEmailLowerBlindIndex::generate(&indexes, email).as_bytes()
             };
             proptest::prop_assert_ne!(email(&edited), email(&text));
             Ok(())
@@ -233,40 +213,23 @@ fn values_whose_lowercase_differs_give_tags_that_differ() {
 #[test]
 fn a_tag_of_one_kind_is_never_the_tag_of_another_kind() {
     let indexes = blind_index::testing::indexes();
-    let labels = [
-        "",
-        "\0admin email\0",
-        "\0admin recovery code\0",
-        "\0admin passkey sign-in challenge\0",
-        "\0key check",
-        "\0sample secret\0",
-    ];
-    let values = (
-        (texts(), proptest::sample::select(labels.to_vec())),
-        proptest::arbitrary::any::<[u8; blind_index::AdminRecoveryCodeBlindIndex::CODE_BYTES]>(),
-        proptest::arbitrary::any::<[u8; blind_index::AdminPasskeySignInChallengeTag::STAMP_BYTES]>(
-        ),
-    );
+    let labels = ["", "\0user email\0", "\0key check", "\0sample secret\0"];
+    let values = (texts(), proptest::sample::select(labels.to_vec()));
     let seen = std::cell::RefCell::new(std::collections::BTreeSet::new());
     runner()
-        .run(&values, |((email, label), code, stamp)| {
+        .run(&values, |(email, label)| {
             seen.borrow_mut().insert(label);
-            let email_tag = blind_index::AdminEmailLowerBlindIndex::generate(&indexes, &email);
-            let code_tag = blind_index::AdminRecoveryCodeBlindIndex::generate(&indexes, &code);
+            let email_tag = blind_index::UserEmailLowerBlindIndex::generate(&indexes, &email);
             let tags = [
                 (
                     "secret of a label and the email's text",
                     tag(&indexes, &format!("{label}{email}")),
                 ),
                 ("email", *email_tag.as_bytes()),
-                ("recovery code", *code_tag.as_bytes()),
                 ("key check", *blind_index::KeyCheckBlindIndex::generate(&indexes).as_bytes()),
             ];
-            let challenge = blind_index::AdminPasskeySignInChallengeTag::generate(&indexes, &stamp);
             for (index, (kind, first)) in tags.iter().enumerate() {
                 let mac = &first[blind_index::ID_BYTES..];
-                let truncated = &mac[..blind_index::AdminPasskeySignInChallengeTag::BYTES];
-                proptest::prop_assert_ne!(truncated, challenge.as_bytes(), "{}", kind);
                 for (other, second) in &tags[index + 1..] {
                     let other_mac = &second[blind_index::ID_BYTES..];
                     proptest::prop_assert_ne!(mac, other_mac, "{} and {}", kind, other);

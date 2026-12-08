@@ -14,7 +14,3 @@ ALTER TABLE cron_runs ADD CONSTRAINT cron_runs_state CHECK (
     ELSE FALSE
   END
 );
-
-ALTER TABLE cron_runs
-  ADD CONSTRAINT cron_runs_key_fkey
-  FOREIGN KEY (key) REFERENCES crons (key) ON DELETE RESTRICT;

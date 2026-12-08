@@ -23,7 +23,6 @@ struct Setup {
     database: database_runtime::Database,
     seconds: std::sync::Arc<std::sync::atomic::AtomicI64>,
     client: tokio_postgres::Client,
-    switcher: database::testing::Switcher,
 }
 
 impl Setup {
@@ -42,9 +41,7 @@ impl Setup {
         let (client, connection) =
             tokio_postgres::connect(test_database.url(), tokio_postgres::NoTls).await?;
         tokio::spawn(connection);
-        let switcher = database::testing::Switcher::new(test_database.url()).await?;
-        switcher.on(&["a-cron", "another-cron", "third", "finished", "open"]).await?;
-        Ok(Self { _test_database: test_database, database, seconds, client, switcher })
+        Ok(Self { _test_database: test_database, database, seconds, client })
     }
 
     fn at(&self, seconds: i64) {
@@ -76,9 +73,6 @@ impl Setup {
         match self.claim(key).await?.run {
             database::queries::cron_runs::SlotRun::Claimed(run) => Ok(Some(run)),
             database::queries::cron_runs::SlotRun::Taken => Ok(None),
-            database::queries::cron_runs::SlotRun::SwitchedOff => {
-                unreachable!("{}: every cron here is switched on", key.get())
-            },
         }
     }
 
@@ -466,10 +460,6 @@ fn a_key_is_valid_exactly_when_the_table_takes_it() {
     let setup = runtime.block_on(Setup::new()).unwrap();
     let isolation = "SET default_transaction_isolation = 'read committed'";
     runtime.block_on(setup.client.batch_execute(isolation)).unwrap();
-    let insert_cron = "INSERT INTO crons (key, enabled, changed_at, changed_by_admin_user_id)
-                       SELECT $1::text, TRUE, to_timestamp($2), id
-                       FROM admin_users WHERE public_id = '01a1bb07-9a00-7e5f-8a6b-00000000c002'
-                       ON CONFLICT (key) DO NOTHING";
     let insert_run = "INSERT INTO cron_runs (
                         key, interval_ms, slot, started_at, deadline, finished_at, outcome
                       ) VALUES ($1::text, 1000, to_timestamp($2), to_timestamp($2),
@@ -499,16 +489,9 @@ fn a_key_is_valid_exactly_when_the_table_takes_it() {
             seen.borrow_mut().insert(kind(&key));
             slot.set(slot.get() + 1.0);
             let taken = match runtime
-                .block_on(setup.client.execute(insert_cron, &[&key, &slot.get()]))
+                .block_on(setup.client.execute(insert_run, &[&key, &slot.get()]))
             {
-                Ok(_) => {
-                    runtime
-                        .block_on(setup.client.execute(insert_run, &[&key, &slot.get()]))
-                        .map_err(|error| {
-                            proptest::test_runner::TestCaseError::fail(error.to_string())
-                        })?;
-                    true
-                },
+                Ok(_) => true,
                 Err(error)
                     if error.code() == Some(&tokio_postgres::error::SqlState::CHECK_VIOLATION) =>
                 {
@@ -750,7 +733,6 @@ enum Action {
     Finish { run: proptest::sample::Index, ended: database::queries::cron_runs::Ended },
     AbandonAllOverdue(std::num::NonZeroU16),
     Prune { age_seconds: u32 },
-    Switch(ModelKey),
 }
 
 fn actions() -> impl proptest::strategy::Strategy<Value = Vec<Action>> {
@@ -787,7 +769,6 @@ fn actions() -> impl proptest::strategy::Strategy<Value = Vec<Action>> {
             proptest::strategy::Just(86_400_u32),
         ]
         .prop_map(|age_seconds| Action::Prune { age_seconds }),
-        1 => key.prop_map(Action::Switch),
     ];
     proptest::collection::vec(action, 1..=ACTIONS_COUNT_MAX)
 }
@@ -806,7 +787,6 @@ fn seconds_signed(seconds: u64) -> i64 {
 enum ClaimOutcome {
     Claimed,
     Taken,
-    SwitchedOff,
 }
 
 impl ClaimOutcome {
@@ -814,7 +794,6 @@ impl ClaimOutcome {
         match self {
             Self::Claimed => "claimed",
             Self::Taken => "taken",
-            Self::SwitchedOff => "switched-off",
         }
     }
 }
@@ -881,7 +860,7 @@ impl Model {
         assert!(replaced.is_none());
     }
 
-    fn claim(&mut self, key: ModelKey, timeout: ModelTimeout, switched_on: bool) -> ModelClaim {
+    fn claim(&mut self, key: ModelKey, timeout: ModelTimeout) -> ModelClaim {
         let slot_seconds = self.seconds - (self.seconds % SLOT_INTERVAL_SECONDS);
         assert!(slot_seconds <= self.seconds);
         assert!(self.seconds < slot_seconds + SLOT_INTERVAL_SECONDS);
@@ -894,20 +873,16 @@ impl Model {
             },
             Some(_) | None => false,
         };
-        let outcome = if switched_on {
-            match &self.open[key.index()] {
-                Some(_) => ClaimOutcome::Taken,
-                None => {
-                    if self.finished.contains_key(&(key, slot_seconds)) {
-                        ClaimOutcome::Taken
-                    } else {
-                        self.open_run(key, timeout, slot_seconds, now);
-                        ClaimOutcome::Claimed
-                    }
-                },
-            }
-        } else {
-            ClaimOutcome::SwitchedOff
+        let outcome = match &self.open[key.index()] {
+            Some(_) => ClaimOutcome::Taken,
+            None => {
+                if self.finished.contains_key(&(key, slot_seconds)) {
+                    ClaimOutcome::Taken
+                } else {
+                    self.open_run(key, timeout, slot_seconds, now);
+                    ClaimOutcome::Claimed
+                }
+            },
         };
         ModelClaim { slot_seconds, outcome, abandoned }
     }
@@ -1027,7 +1002,7 @@ impl Model {
 }
 
 #[test]
-fn claims_finishes_abandons_and_switches_in_any_order_leave_the_table_the_model_s() {
+fn claims_finishes_and_abandons_in_any_order_leave_the_table_the_model_s() {
     let config = proptest::test_runner::Config {
         failure_persistence: None,
         ..proptest::test_runner::Config::default()
@@ -1035,7 +1010,6 @@ fn claims_finishes_abandons_and_switches_in_any_order_leave_the_table_the_model_
     let mut runner = proptest::test_runner::TestRunner::new(config);
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let setup = runtime.block_on(Setup::new()).unwrap();
-    let switched_on = std::cell::RefCell::new([true; ModelKey::ALL.len()]);
     let seen = std::cell::RefCell::new(std::collections::BTreeSet::new());
     let fail = |error: &dyn std::error::Error| {
         proptest::test_runner::TestCaseError::fail(error.to_string())
@@ -1046,14 +1020,6 @@ fn claims_finishes_abandons_and_switches_in_any_order_leave_the_table_the_model_
             runtime
                 .block_on(setup.client.execute("DELETE FROM cron_runs", &[]))
                 .map_err(|error| fail(&error))?;
-            for key in ModelKey::ALL {
-                if !switched_on.borrow()[key.index()] {
-                    runtime
-                        .block_on(setup.switcher.switch(key.key().get(), true))
-                        .map_err(|error| fail(&error))?;
-                    switched_on.borrow_mut()[key.index()] = true;
-                }
-            }
             setup.at(0);
             let mut model = Model::new();
             let mut claimed: Vec<(ModelKey, u64, database::queries::cron_runs::Claimed)> =
@@ -1068,8 +1034,7 @@ fn claims_finishes_abandons_and_switches_in_any_order_leave_the_table_the_model_
                         let claim = runtime
                             .block_on(setup.claim_for(key.key(), timeout_of(*key, *timeout)))
                             .map_err(|error| fail(&error))?;
-                        let is_on = switched_on.borrow()[key.index()];
-                        let expected = model.claim(*key, *timeout, is_on);
+                        let expected = model.claim(*key, *timeout);
                         seen.borrow_mut().insert(expected.outcome.label());
                         if expected.abandoned {
                             seen.borrow_mut().insert("abandoned by a claim");
@@ -1139,13 +1104,6 @@ fn claims_finishes_abandons_and_switches_in_any_order_leave_the_table_the_model_
                         }
                         proptest::prop_assert_eq!(pruned, expected, "{:?}", action);
                     },
-                    Action::Switch(key) => {
-                        let next_enabled = !switched_on.borrow()[key.index()];
-                        runtime
-                            .block_on(setup.switcher.switch(key.key().get(), next_enabled))
-                            .map_err(|error| fail(&error))?;
-                        switched_on.borrow_mut()[key.index()] = next_enabled;
-                    },
                 }
                 let runs = runtime.block_on(setup.runs()).map_err(|error| fail(&error))?;
                 proptest::prop_assert_eq!(&runs, &model.rows(), "after {:?}", action);
@@ -1162,7 +1120,6 @@ fn claims_finishes_abandons_and_switches_in_any_order_leave_the_table_the_model_
         "closed",
         "closed already",
         "pruned",
-        "switched-off",
         "taken",
     ];
     assert_eq!(seen.into_inner(), kinds.into_iter().collect());

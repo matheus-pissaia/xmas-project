@@ -70,8 +70,6 @@ impl diesel::deserialize::FromSql<crate::schema::sql_types::NonEmptyBytea, diese
 #[derive(diesel::expression::AsExpression, diesel::deserialize::FromSqlRow)]
 #[diesel(sql_type = crate::schema::sql_types::SealedSensitive)]
 #[diesel(sql_type = crate::schema::sql_types::SealedRegular)]
-#[diesel(sql_type = crate::schema::sql_types::SealedTotp)]
-#[diesel(sql_type = crate::schema::sql_types::SealedAdminLog)]
 pub struct SealedBytea<C: seal::Class>(Vec<u8>, std::marker::PhantomData<fn() -> C>);
 
 impl<C: seal::Class> std::fmt::Debug for SealedBytea<C> {
@@ -205,15 +203,12 @@ macro_rules! sealed_columns {
 sealed_columns! {
     seal::Sensitive: crate::schema::sql_types::SealedSensitive, "sealed_sensitive";
     seal::Regular: crate::schema::sql_types::SealedRegular, "sealed_regular";
-    seal::Totp: crate::schema::sql_types::SealedTotp, "sealed_totp";
-    seal::AdminLog: crate::schema::sql_types::SealedAdminLog, "sealed_admin_log";
 }
 
 #[derive(diesel::expression::AsExpression, diesel::deserialize::FromSqlRow)]
 #[diesel(sql_type = crate::schema::sql_types::SampleSecretLowerBlindIndex)]
 #[diesel(sql_type = crate::schema::sql_types::KeyCheckBlindIndex)]
-#[diesel(sql_type = crate::schema::sql_types::AdminEmailLowerBlindIndex)]
-#[diesel(sql_type = crate::schema::sql_types::AdminRecoveryCodeBlindIndex)]
+#[diesel(sql_type = crate::schema::sql_types::UserEmailLowerBlindIndex)]
 pub struct BlindIndex<T: blind_index::Tag>(
     [u8; blind_index::TAG_BYTES],
     std::marker::PhantomData<fn() -> T>,
@@ -330,10 +325,8 @@ blind_index_columns! {
         crate::schema::sql_types::SampleSecretLowerBlindIndex, "sample_secret_lower_blind_index";
     blind_index::KeyCheckBlindIndex:
         crate::schema::sql_types::KeyCheckBlindIndex, "key_check_blind_index";
-    blind_index::AdminEmailLowerBlindIndex:
-        crate::schema::sql_types::AdminEmailLowerBlindIndex, "admin_email_lower_blind_index";
-    blind_index::AdminRecoveryCodeBlindIndex:
-        crate::schema::sql_types::AdminRecoveryCodeBlindIndex, "admin_recovery_code_blind_index";
+    blind_index::UserEmailLowerBlindIndex:
+        crate::schema::sql_types::UserEmailLowerBlindIndex, "user_email_lower_blind_index";
 }
 
 #[cfg(test)]
@@ -420,7 +413,7 @@ mod tests {
     #[test]
     fn takes_34_bytes_with_its_kind_id_first_and_no_other() {
         type Tag = crate::types::bytea::BlindIndex<blind_index::KeyCheckBlindIndex>;
-        type EmailTag = crate::types::bytea::BlindIndex<blind_index::AdminEmailLowerBlindIndex>;
+        type EmailTag = crate::types::bytea::BlindIndex<blind_index::UserEmailLowerBlindIndex>;
 
         let padded = |id: [u8; 2], length: usize| [&id[..], &vec![0xff; length - 2]].concat();
         for bytes in
@@ -453,10 +446,10 @@ mod tests {
             email,
             crate::types::bytea::BlindIndexError::OtherKind {
                 found: 1,
-                expected: blind_index::TagId::AdminEmail,
+                expected: blind_index::TagId::UserEmail,
             }
         );
-        assert_eq!(email.to_string(), "is of kind id 1, where its kind is AdminEmail");
+        assert_eq!(email.to_string(), "is of kind id 1, where its kind is UserEmail");
     }
 
     #[test]

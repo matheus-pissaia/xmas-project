@@ -14,9 +14,6 @@ database_runtime = { workspace = true }
 features = { workspace = true }
 handlers = { workspace = true }
 opentelemetry = { workspace = true, features = ["metrics"] }
-password = { workspace = true }
-prost = { workspace = true }
-prost-types = { workspace = true }
 seal = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -32,17 +29,12 @@ tokio = { workspace = true, features = [
   "time",
 ] }
 tokio-util = { workspace = true, features = ["rt"] }
-tonic = { workspace = true, features = ["server"] }
-tonic-health = { workspace = true }
-tonic-reflection = { workspace = true }
 tower = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true, features = ["serde"] }
-webauthn = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
-argon2 = { workspace = true }
 base64 = { workspace = true }
 blind_index = { workspace = true, features = ["testing"] }
 database = { workspace = true, features = ["testing"] }
@@ -59,16 +51,9 @@ sha2 = { workspace = true }
 tokio = { workspace = true, features = ["io-util", "process", "test-util", "time"] }
 tokio-postgres = { workspace = true }
 tokio-stream = { workspace = true }
-tonic = { workspace = true, features = ["channel"] }
-tonic-prost = { workspace = true }
-totp = { workspace = true, features = ["testing"] }
 tower = { workspace = true, features = ["util"] }
 tracing-opentelemetry = { workspace = true }
 tracing-subscriber = { workspace = true }
-webauthn = { workspace = true, features = ["testing"] }
-
-[build-dependencies]
-tonic-prost-build = { workspace = true }
 
 [lints]
 workspace = true
@@ -81,23 +66,15 @@ members = [
   "features",
   "handlers",
   "keytext",
-  "password",
   "seal",
   "stop",
   "telemetry",
-  "totp",
-  "webauthn",
 ]
 
 [workspace.dependencies]
 aes-gcm = { version = "0.11.1", features = [
   "aes",
   "getrandom",
-  "zeroize",
-], default-features = false }
-argon2 = { version = "0.6.0", features = [
-  "alloc",
-  "password-hash",
   "zeroize",
 ], default-features = false }
 async-trait = { version = "0.1.92", default-features = false }
@@ -109,7 +86,6 @@ axum = { version = "0.8.9", features = [
 ], default-features = false }
 base64 = { version = "0.22.1", features = ["alloc"], default-features = false }
 blind_index = { path = "blind_index" }
-ctutils = { version = "0.4.8", default-features = false }
 database = { path = "database" }
 database_runtime = { path = "database_runtime" }
 deadpool = { version = "0.13.1", features = ["rt_tokio_1"], default-features = false }
@@ -126,17 +102,14 @@ diesel-async = { version = "0.9.2", features = [
   "postgres",
 ], default-features = false }
 diesel_migrations = { version = "2.3.2", default-features = false }
-ed25519-dalek = { version = "3.0.0", default-features = false }
 features = { path = "features" }
 futures-core = { version = "0.3.34", default-features = false }
 flate2 = { version = "1.1.11", features = ["rust_backend"], default-features = false }
 getrandom = { version = "0.4.3", default-features = false }
 handlers = { path = "handlers" }
-heck = { version = "0.5.0", default-features = false }
 hmac = { version = "0.13.0", features = ["zeroize"], default-features = false }
 http = { version = "1.5.0", features = ["std"], default-features = false }
 http-body = { version = "1.1.0", default-features = false }
-indexmap = { version = "2.14.2", features = ["std"], default-features = false }
 keytext = { path = "keytext" }
 opentelemetry = { version = "0.33.1", default-features = false }
 opentelemetry_sdk = { version = "0.33.1", features = [
@@ -161,30 +134,21 @@ opentelemetry-proto = { version = "0.33.1", features = [
   "trace",
 ], default-features = false }
 opentelemetry-appender-tracing = { version = "0.33.1", default-features = false }
-p256 = { version = "0.14.0", features = ["ecdsa"], default-features = false }
-password = { path = "password" }
 pin-project-lite = { version = "0.2.17", default-features = false }
 prost = { version = "0.14.4", features = ["derive"], default-features = false }
-prost-types = { version = "0.14.4", default-features = false }
 proptest = { version = "1.12.0", features = ["std"], default-features = false }
 seal = { path = "seal" }
 serde = { version = "1.0.229", features = ["derive", "std"], default-features = false }
 serde_json = { version = "1.0.154", features = ["std"], default-features = false }
-sha1 = { version = "0.11.0", features = ["zeroize"], default-features = false }
 sha2 = { version = "0.11.1", features = ["zeroize"], default-features = false }
 stop = { path = "stop" }
 telemetry = { path = "telemetry" }
 time = { version = "0.3.55", features = ["std"], default-features = false }
-totp = { path = "totp" }
 tokio = { version = "1.54.1", default-features = false }
 tokio-postgres = { version = "0.7.18", features = ["runtime"], default-features = false }
 tokio-stream = { version = "0.1.19", default-features = false }
 tokio-util = { version = "0.7.20", default-features = false }
 tonic = { version = "0.14.9", features = ["codegen", "router"], default-features = false }
-tonic-health = { version = "0.14.9", default-features = false }
-tonic-prost = { version = "0.14.9", default-features = false }
-tonic-prost-build = { version = "0.14.9", features = ["transport"], default-features = false }
-tonic-reflection = { version = "0.14.9", features = ["server"], default-features = false }
 tower = { version = "0.5.3", default-features = false }
 tracing = { version = "0.1.44", features = ["std"], default-features = false }
 tracing-opentelemetry = { version = "0.34.0", default-features = false }
@@ -194,7 +158,6 @@ tracing-subscriber = { version = "0.3.23", features = [
   "registry",
   "std",
 ], default-features = false }
-webauthn = { path = "webauthn" }
 uuid = { version = "1.29.0", features = ["std"], default-features = false }
 zeroize = { version = "1.9.1", features = ["alloc"], default-features = false }
 
@@ -204,12 +167,6 @@ overflow-checks = true
 [profile.mutants]
 inherits = "test"
 debug = "none"
-
-[profile.dev.package.argon2]
-opt-level = 3
-
-[profile.dev.package.blake2]
-opt-level = 3
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -112,30 +112,6 @@ path = "tokio::process::Command"
 reason = "no subprocesses in handlers or features"
 allow-invalid = true
 
-[[disallowed-types]]
-path = "tonic::client::Grpc"
-reason = "no gRPC clients in handlers"
-
-[[disallowed-types]]
-path = "tonic::transport::Channel"
-reason = "no outbound gRPC channels in handlers"
-allow-invalid = true
-
-[[disallowed-types]]
-path = "tonic::transport::Endpoint"
-reason = "no outbound gRPC endpoints in handlers"
-allow-invalid = true
-
-[[disallowed-types]]
-path = "tonic::transport::Server"
-reason = "server wiring belongs in src/serve.rs"
-allow-invalid = true
-
-[[disallowed-types]]
-path = "tonic::transport::server::TcpIncoming"
-reason = "server wiring belongs in src/serve.rs"
-allow-invalid = true
-
 [[disallowed-macros]]
 path = "diesel::Insertable"
 reason = "name each column in .values((column.eq(value), ...))"

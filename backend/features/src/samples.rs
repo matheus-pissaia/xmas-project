@@ -305,7 +305,6 @@ pub async fn archive(
 
         let sample = database::queries::samples::archive_by_id(connection, target.id).await?;
         assert_eq!(sample.public_id, public_id);
-        crate::watch::changed::<Archival>(connection, &public_id).await?;
 
         Ok(ArchiveOutcome::Archived((sample, connection.now().get())))
     });
@@ -316,50 +315,6 @@ pub async fn archive(
         ArchiveOutcome::NotFound => Ok(ArchiveOutcome::NotFound),
         ArchiveOutcome::AlreadyArchived => Ok(ArchiveOutcome::AlreadyArchived),
     }
-}
-
-pub struct Archival;
-
-impl crate::watch::Watch for Archival {
-    const TOPIC: crate::watch::Topic = crate::watch::Topic::new("sample");
-
-    type Key = database::types::Uuidv7;
-
-    type Value = Option<time::OffsetDateTime>;
-
-    fn key(text: &str) -> Option<database::types::Uuidv7> {
-        text.parse().ok()
-    }
-
-    fn format_key(key: &database::types::Uuidv7) -> String {
-        key.to_string()
-    }
-
-    async fn read(
-        connection: &mut database::ReadConnection<'_>,
-        public_ids: &[database::types::Uuidv7],
-    ) -> Result<crate::watch::Values<Self>, database::Error> {
-        assert!(public_ids.len() <= crate::watch::READ_KEYS_MAX, "{} public ids", public_ids.len());
-        let found =
-            database::queries::samples::find_archived_by_public_ids(connection, public_ids).await?;
-        let versioned = |database::queries::samples::Archived { public_id, archived_at }| {
-            let version = crate::watch::Version::new(if archived_at.is_some() { 2 } else { 1 });
-            (public_id, crate::watch::Versioned { version, value: archived_at })
-        };
-        Ok(found.into_iter().map(versioned).collect())
-    }
-
-    fn is_last(archived_at: &Self::Value) -> bool {
-        archived_at.is_some()
-    }
-}
-
-pub async fn watch(
-    database: &database::Pool,
-    hub: &crate::watch::Hub<Archival>,
-    public_id: database::types::Uuidv7,
-) -> Result<crate::watch::Opened<Archival>, database::Error> {
-    hub.open(database, public_id).await
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -879,8 +834,6 @@ mod tests {
         let theirs = seal::Cipher::new(seal::Keys {
             sensitive: key("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
             regular: key("AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="),
-            totp: key("AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="),
-            admin_log: key("AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM="),
         })
         .unwrap();
         let indexes = blind_index::testing::indexes();

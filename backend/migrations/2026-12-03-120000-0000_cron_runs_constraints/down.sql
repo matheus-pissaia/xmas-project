@@ -1,5 +1,3 @@
-ALTER TABLE cron_runs DROP CONSTRAINT cron_runs_key_fkey;
-
 ALTER TABLE cron_runs DROP CONSTRAINT cron_runs_state;
 
 ALTER TABLE cron_runs ADD CONSTRAINT cron_runs_state CHECK (

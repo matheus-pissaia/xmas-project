@@ -291,8 +291,8 @@ fn what_opened_before_a_failure_is_wiped() {
 type Shaped = (
     seal::Ciphertext<seal::Sensitive>,
     Option<seal::Ciphertext<seal::Regular>>,
-    [seal::Ciphertext<seal::Totp>; 2],
-    Vec<Option<seal::Ciphertext<seal::AdminLog>>>,
+    [seal::Ciphertext<seal::Sensitive>; 2],
+    Vec<Option<seal::Ciphertext<seal::Regular>>>,
 );
 type ShapedOpened = (String, Option<Vec<u8>>, [String; 2], Vec<Option<String>>);
 

@@ -4,20 +4,6 @@ use tokio::io::AsyncWriteExt as _;
 const WAIT_MAX: std::time::Duration = std::time::Duration::from_secs(10);
 
 #[tokio::test]
-async fn answers_a_real_client_over_loopback() {
-    let served = crate::testing::Served::start().await.unwrap();
-
-    let mut client = crate::proto::scaffold_service_client::ScaffoldServiceClient::connect(
-        served.grpc_url.clone(),
-    )
-    .await
-    .unwrap();
-    let response = client.ping(crate::proto::PingRequest {}).await.unwrap().into_inner();
-
-    assert_eq!(response.message, "pong");
-}
-
-#[tokio::test]
 async fn answers_healthz_with_no_content() {
     let served = crate::testing::Served::start().await.unwrap();
 

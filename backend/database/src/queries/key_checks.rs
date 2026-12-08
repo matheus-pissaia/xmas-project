@@ -10,8 +10,6 @@ use diesel::query_dsl::QueryDsl as _;
 pub struct KeyChecks {
     pub sensitive: crate::types::SealedBytea<seal::Sensitive>,
     pub regular: crate::types::SealedBytea<seal::Regular>,
-    pub totp: crate::types::SealedBytea<seal::Totp>,
-    pub admin_log: crate::types::SealedBytea<seal::AdminLog>,
     pub blind_index: crate::types::BlindIndex<blind_index::KeyCheckBlindIndex>,
 }
 
@@ -28,8 +26,6 @@ pub async fn create(
     connection: &mut crate::WriteConnection<'_>,
     sensitive: &seal::Ciphertext<seal::Sensitive>,
     regular: &seal::Ciphertext<seal::Regular>,
-    totp: &seal::Ciphertext<seal::Totp>,
-    admin_log: &seal::Ciphertext<seal::AdminLog>,
     blind_index: &blind_index::KeyCheckBlindIndex,
 ) -> Result<(), crate::Error> {
     let now = connection.now();
@@ -38,8 +34,6 @@ pub async fn create(
         crate::schema::key_checks::created_at.eq(now),
         crate::schema::key_checks::sensitive.eq(crate::types::SealedBytea::from(sensitive)),
         crate::schema::key_checks::regular.eq(crate::types::SealedBytea::from(regular)),
-        crate::schema::key_checks::totp.eq(crate::types::SealedBytea::from(totp)),
-        crate::schema::key_checks::admin_log.eq(crate::types::SealedBytea::from(admin_log)),
         crate::schema::key_checks::blind_index.eq(crate::types::BlindIndex::from(blind_index)),
     ));
     insert.execute_one(connection).await

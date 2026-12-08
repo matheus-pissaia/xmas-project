@@ -32,7 +32,7 @@ jobs:
           primary-key: >-
             nix-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix',
             'flake.lock', 'nix/**', 'rust-toolchain.toml', 'Cargo.lock', '**/Cargo.toml', '**/*.rs',
-            'proto/**', '**/clippy.toml', 'rustfmt.toml', '.config/nextest.toml') }}
+            '**/clippy.toml', 'rustfmt.toml', '.config/nextest.toml') }}
           restore-prefixes-first-match: nix-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
           save: ${{ github.ref == 'refs/heads/main' }}
           gc-max-store-size: 0
@@ -100,7 +100,7 @@ jobs:
         run: >-
           nix build -L --no-update-lock-file --keep-going --out-link result-fmt
           .#checks.x86_64-linux.fmtRust .#checks.x86_64-linux.fmtNix
-          .#checks.x86_64-linux.fmtProto .#checks.x86_64-linux.lineWidth
+          .#checks.x86_64-linux.lineWidth
 
       - name: Select expressions are one value
         if: ${{ !cancelled() }}
@@ -157,7 +157,7 @@ jobs:
           primary-key: >-
             nix-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix',
             'flake.lock', 'nix/**', 'rust-toolchain.toml', 'Cargo.lock', '**/Cargo.toml', '**/*.rs',
-            'proto/**', '**/clippy.toml', 'rustfmt.toml', '.config/nextest.toml',
+            '**/clippy.toml', 'rustfmt.toml', '.config/nextest.toml',
             'migrations/**') }}
           restore-prefixes-first-match: nix-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
           save: ${{ github.ref == 'refs/heads/main' }}
@@ -188,21 +188,13 @@ jobs:
           database_url=$(nix run --no-update-lock-file .#dev -- database-url image)
           sensitive=$(openssl rand -base64 32)
           regular=$(openssl rand -base64 32)
-          totp=$(openssl rand -base64 32)
-          admin_log=$(openssl rand -base64 32)
           blind_index_key=$(openssl rand -base64 64)
           blind_index_key=${blind_index_key//$'\n'/}
           container=$(docker run --detach --read-only --network host \
-            --env GRPC_SOCKET=127.0.0.1:50051 \
             --env REST_SOCKET=127.0.0.1:8080 \
-            --env ADMIN_GRPC_SOCKET=127.0.0.1:50052 \
-            --env WEBAUTHN_RELYING_PARTY_ID=localhost \
-            --env WEBAUTHN_ORIGIN=http://localhost \
             --env DATABASE_URL="$database_url" \
             --env CIPHER_KEY_SENSITIVE="$sensitive" \
             --env CIPHER_KEY_REGULAR="$regular" \
-            --env CIPHER_KEY_TOTP="$totp" \
-            --env CIPHER_KEY_ADMIN_LOG="$admin_log" \
             --env BLIND_INDEX_KEY="$blind_index_key" \
             "$image")
           timeout 10 docker wait "$container" || true

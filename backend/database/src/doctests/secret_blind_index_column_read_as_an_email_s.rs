@@ -5,6 +5,6 @@ async fn secret(connection: &mut database::ReadConnection<'_>) {
     let samples = database::schema::samples::table;
     let tag = samples.select(database::schema::samples::secret_blind_index);
     let _ = tag
-        .load_one::<database::types::BlindIndex<blind_index::AdminEmailLowerBlindIndex>>(connection)
+        .load_one::<database::types::BlindIndex<blind_index::UserEmailLowerBlindIndex>>(connection)
         .await;
 }

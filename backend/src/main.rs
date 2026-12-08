@@ -1,23 +1,8 @@
-mod commands;
 mod databases;
 mod environment;
 mod keys;
 mod leader;
 mod migrate;
-#[cfg(test)]
-#[expect(
-    clippy::allow_attributes,
-    clippy::allow_attributes_without_reason,
-    dead_code,
-    reason = "it is generated, and the tests call the clients"
-)]
-mod proto {
-    tonic::include_proto!("scaffold.v1");
-
-    pub(crate) mod admin {
-        tonic::include_proto!("scaffold.admin.v1");
-    }
-}
 mod serve;
 mod shutdown;
 #[cfg(test)]
@@ -33,36 +18,15 @@ const _: () = assert!(telemetry::EXPORT_TIMEOUT.as_nanos() < crate::shutdown::FL
 
 #[tokio::main]
 async fn main() -> Result<std::process::ExitCode, Box<dyn std::error::Error>> {
-    let command = crate::commands::Command::parse(std::env::args_os().skip(1))?;
-    let settings = crate::environment::Settings::read()?;
-    match command {
-        crate::commands::Command::Serve => serve(settings).await,
-        crate::commands::Command::AdminCreate => {
-            crate::commands::admin_create(settings).await?;
-            Ok(std::process::ExitCode::SUCCESS)
-        },
-        crate::commands::Command::AdminDeactivate => {
-            crate::commands::admin_deactivate(settings).await?;
-            Ok(std::process::ExitCode::SUCCESS)
-        },
-        crate::commands::Command::AdminRemovePasskeys => {
-            crate::commands::admin_remove_passkeys(settings).await?;
-            Ok(std::process::ExitCode::SUCCESS)
-        },
-    }
+    serve(crate::environment::Settings::read()?).await
 }
 
 async fn serve(
     settings: crate::environment::Settings,
 ) -> Result<std::process::ExitCode, Box<dyn std::error::Error>> {
     let crate::environment::Settings {
-        grpc_socket,
         rest_socket,
-        admin_grpc_socket,
-        admin_hasher_slots,
-        admin_error_floor,
-        trusted_proxies,
-        relying_party,
+        trusted_proxies: _,
         database_url,
         cipher,
         indexes,
@@ -81,25 +45,7 @@ async fn serve(
     drop(database_url);
 
     let telemetry = telemetry::init(telemetry)?;
-    let mut watches = scaffold::watch::Builder::new();
-    let sample_watch = watches.hub::<features::samples::Archival>();
-    let watches = watches.build();
-    let admin = handlers::grpc::admin::AdminState {
-        database: databases.admin.pool(),
-        cipher: std::sync::Arc::clone(&cipher),
-        indexes: std::sync::Arc::clone(&indexes),
-        hasher: std::sync::Arc::new(password::Hasher::new(admin_hasher_slots)),
-        error_floor: admin_error_floor,
-        trusted_proxies: std::sync::Arc::new(trusted_proxies),
-        relying_party: std::sync::Arc::new(relying_party),
-        schedule: std::sync::Arc::clone(&schedule),
-    };
-    let state = handlers::state::AppState {
-        database: databases.public.pool(),
-        cipher,
-        indexes,
-        sample_watch,
-    };
+    let state = handlers::state::AppState { database: databases.public.pool(), cipher, indexes };
     let ran = 'ran: {
         let failed = |error: &dyn std::fmt::Display| {
             stopped(error);
@@ -158,32 +104,20 @@ async fn serve(
             Ok(checked) => tracing::info!(?checked, "the keys are the database's"),
             Err(error) => break 'ran failed(&error),
         }
-        let bind_all = async {
-            let grpc = bind("gRPC", "GRPC_SOCKET", grpc_socket).await?;
-            let rest = bind("REST", "REST_SOCKET", rest_socket).await?;
-            let admin_grpc = bind("admin gRPC", "ADMIN_GRPC_SOCKET", admin_grpc_socket).await?;
-            Ok::<_, Box<dyn std::error::Error>>((grpc, rest, admin_grpc))
-        };
-        let bound = tokio::select! {
+        let rest = tokio::select! {
             biased;
             signal = signals.next() => {
                 break 'ran failed(&format!("{} during the boot", signal.name()))
             },
-            bound = bind_all => bound,
+            bound = bind("REST", "REST_SOCKET", rest_socket) => bound,
         };
-        let (grpc, rest, admin_grpc) = match bound {
-            Ok(listeners) => listeners,
+        let rest = match rest {
+            Ok(listener) => listener,
             Err(error) => break 'ran failed(&error),
         };
 
         let mut tasks = stop::Tasks::new();
         let (draining, drain) = stop::Draining::within(&tasks);
-        let (grpc_state, grpc_draining) = (state.clone(), draining.clone());
-        tasks.spawn("gRPC", |stop| serve::grpc(grpc, grpc_state, grpc_draining, stop.closed()));
-        let admin_draining = draining.clone();
-        tasks.spawn("admin gRPC", |stop| {
-            serve::admin_grpc(admin_grpc, admin, admin_draining, stop.closed())
-        });
         let (leader_samples, leader_outbox, leader_sessions, leader_draining) = (
             databases.public.clone(),
             databases.outbox.clone(),
@@ -200,11 +134,6 @@ async fn serve(
         let outbox_addresses = outbox.addresses();
         tasks.spawn("outbox", |stop| {
             scaffold::outbox::run(outbox, outbox_context, outbox_sessions, stop)
-        });
-        let (watch_database, watch_sessions) =
-            (databases.public.clone(), databases.sessions.clone());
-        tasks.spawn("watch", |stop| {
-            scaffold::watch::run(watches, watch_database, watch_sessions, stop)
         });
         tasks.spawn("REST", |stop| serve::rest(rest, state, draining, stop.closed()));
         tasks.spawn("leader", |stop| {

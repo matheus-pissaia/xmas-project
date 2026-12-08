@@ -6,11 +6,10 @@ pub const DRAIN_MAX: usize = 1024;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Channel {
     Outbox,
-    Watch,
 }
 
 impl Channel {
-    pub const ALL: [Self; 2] = [Self::Outbox, Self::Watch];
+    pub const ALL: [Self; 1] = [Self::Outbox];
 
     #[expect(
         clippy::as_conversions,
@@ -22,7 +21,6 @@ impl Channel {
     const fn index(self) -> usize {
         match self {
             Self::Outbox => 0,
-            Self::Watch => 1,
         }
     }
 
@@ -30,7 +28,6 @@ impl Channel {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Outbox => "outbox",
-            Self::Watch => "watch",
         }
     }
 }
@@ -40,7 +37,6 @@ const _: () = {
     const MAX: usize = u16::MAX as usize;
     assert!(Channel::ALL.len() <= MAX);
     assert!(matches!(Channel::ALL[Channel::Outbox.index()], Channel::Outbox));
-    assert!(matches!(Channel::ALL[Channel::Watch.index()], Channel::Watch));
 };
 
 pub use crate::lock::Error;
@@ -52,7 +48,6 @@ pub(crate) async fn listen(
     let mut config = config.clone();
     config.application_name(match channel {
         Channel::Outbox => "outbox listener",
-        Channel::Watch => "watch listener",
     });
     let mut connection = crate::lock::connect(config).await?;
     let name = channel.name();

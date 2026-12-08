@@ -11,13 +11,12 @@ const TRACKED: &str = include_str!("../.env");
 const FILE_BYTES_MAX: u16 = u16::MAX;
 
 pub(crate) struct Settings {
-    pub(crate) grpc_socket: std::net::SocketAddr,
     pub(crate) rest_socket: std::net::SocketAddr,
-    pub(crate) admin_grpc_socket: std::net::SocketAddr,
-    pub(crate) admin_hasher_slots: std::num::NonZeroU8,
-    pub(crate) admin_error_floor: handlers::grpc::admin::floor::ErrorFloor,
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "for rate limiting OTP requests, which nothing serves yet")
+    )]
     pub(crate) trusted_proxies: features::forwarded::TrustedProxies,
-    pub(crate) relying_party: webauthn::RelyingParty,
     pub(crate) database_url: Secret<database_runtime::Url>,
     pub(crate) cipher: seal::Cipher,
     pub(crate) indexes: blind_index::Indexes,
@@ -39,19 +38,12 @@ impl Settings {
 
     fn from_sources<P: Process>(mut sources: Sources<P>) -> Result<Self, String> {
         let settings = Self {
-            grpc_socket: sources.parse("GRPC_SOCKET")?,
             rest_socket: sources.parse("REST_SOCKET")?,
-            admin_grpc_socket: sources.parse("ADMIN_GRPC_SOCKET")?,
-            admin_hasher_slots: sources.parse("ADMIN_HASHER_SLOTS")?,
-            admin_error_floor: sources.parse("ADMIN_ERROR_FLOOR_MILLIS")?,
             trusted_proxies: sources.parse("TRUSTED_PROXIES")?,
-            relying_party: sources.relying_party()?,
             database_url: sources.secret("DATABASE_URL")?,
             cipher: seal::Cipher::new(seal::Keys {
                 sensitive: sources.key(key_setting(seal::KeyId::Sensitive))?.into_exposed(),
                 regular: sources.key(key_setting(seal::KeyId::Regular))?.into_exposed(),
-                totp: sources.key(key_setting(seal::KeyId::Totp))?.into_exposed(),
-                admin_log: sources.key(key_setting(seal::KeyId::AdminLog))?.into_exposed(),
             })
             .map_err(|error @ seal::SameKeys(first, second)| {
                 format!("{}, {}: {error}", key_setting(first), key_setting(second))
@@ -92,8 +84,6 @@ pub(crate) const fn key_setting(id: seal::KeyId) -> &'static str {
     match id {
         seal::KeyId::Sensitive => "CIPHER_KEY_SENSITIVE",
         seal::KeyId::Regular => "CIPHER_KEY_REGULAR",
-        seal::KeyId::Totp => "CIPHER_KEY_TOTP",
-        seal::KeyId::AdminLog => "CIPHER_KEY_ADMIN_LOG",
     }
 }
 
@@ -133,7 +123,6 @@ struct Entry {
 trait Public: std::str::FromStr<Err: std::fmt::Display> {}
 
 impl Public for std::net::SocketAddr {}
-impl Public for std::num::NonZeroU8 {}
 impl Public for features::forwarded::TrustedProxies {}
 impl Public for telemetry::Filter {}
 impl Public for telemetry::Protocol {}
@@ -141,7 +130,6 @@ impl Public for telemetry::ResourceAttributes {}
 impl Public for telemetry::LogsExporter {}
 impl Public for crate::shutdown::DrainWindow {}
 impl Public for crate::migrate::MigrateWait {}
-impl Public for handlers::grpc::admin::floor::ErrorFloor {}
 
 pub(crate) struct Secret<T>(T);
 
@@ -149,13 +137,8 @@ impl<T: zeroize::ZeroizeOnDrop> zeroize::ZeroizeOnDrop for Secret<T> {}
 
 const _: fn(&Settings, &Entry) = |settings, entry| {
     let Settings {
-        grpc_socket: _,
         rest_socket: _,
-        admin_grpc_socket: _,
-        admin_hasher_slots: _,
-        admin_error_floor: _,
         trusted_proxies: _,
-        relying_party: _,
         database_url,
         cipher,
         indexes,
@@ -268,18 +251,6 @@ impl<P: Process> Sources<P> {
                     .to_owned(),
             ),
         }
-    }
-
-    fn relying_party(&mut self) -> Result<webauthn::RelyingParty, String> {
-        let id = self.take("WEBAUTHN_RELYING_PARTY_ID")?;
-        let origin = self.take("WEBAUTHN_ORIGIN")?;
-        webauthn::RelyingParty::new(&id, &origin).map_err(|error| {
-            format!(
-                "WEBAUTHN_RELYING_PARTY_ID={}, WEBAUTHN_ORIGIN={}: {error}",
-                id.as_str(),
-                origin.as_str()
-            )
-        })
     }
 
     fn take(&mut self, key: &str) -> Result<zeroize::Zeroizing<String>, String> {
@@ -472,8 +443,6 @@ mod tests {
         assert_eq!(settings.telemetry.service_name, "scaffold");
         assert_eq!(settings.telemetry.endpoints, telemetry::Endpoints::default());
         assert_eq!(settings.trusted_proxies, features::forwarded::TrustedProxies::none());
-        assert_eq!(settings.relying_party.id(), "localhost");
-        assert_eq!(settings.relying_party.origin(), "http://localhost");
     }
 
     #[test]
@@ -487,34 +456,6 @@ mod tests {
         .unwrap();
         assert!(error.starts_with("DATABASE_URL: "), "{error}");
         assert!(!error.contains("hunter2"), "{error}");
-    }
-
-    #[test]
-    fn the_relying_party_is_its_id_and_an_origin_on_it_and_a_bad_pair_is_named() {
-        let relying_party = |text: &str| {
-            let mut sources =
-                crate::environment::Sources { files: files(text), process: process(&[]) };
-            sources.relying_party()
-        };
-
-        let read = relying_party(
-            "WEBAUTHN_RELYING_PARTY_ID=example.com\nWEBAUTHN_ORIGIN=https://admin.example.com",
-        )
-        .unwrap();
-        assert_eq!((read.id(), read.origin()), ("example.com", "https://admin.example.com"));
-        let error = relying_party(
-            "WEBAUTHN_RELYING_PARTY_ID=example.com\nWEBAUTHN_ORIGIN=https://example.org",
-        )
-        .unwrap_err();
-        assert_eq!(
-            error,
-            format!(
-                "WEBAUTHN_RELYING_PARTY_ID=example.com, WEBAUTHN_ORIGIN=https://example.org: {}",
-                webauthn::NotARelyingParty
-            )
-        );
-        let missing = relying_party("WEBAUTHN_RELYING_PARTY_ID=example.com").unwrap_err();
-        assert_eq!(missing, "WEBAUTHN_ORIGIN: not set");
     }
 
     #[test]
@@ -828,13 +769,7 @@ D=postgres://host/db?options=-c%20x=y
             include_str!("../.env"),
         )
         .unwrap();
-        for key in [
-            "CIPHER_KEY_SENSITIVE",
-            "CIPHER_KEY_REGULAR",
-            "CIPHER_KEY_TOTP",
-            "CIPHER_KEY_ADMIN_LOG",
-            "BLIND_INDEX_KEY",
-        ] {
+        for key in ["CIPHER_KEY_SENSITIVE", "CIPHER_KEY_REGULAR", "BLIND_INDEX_KEY"] {
             let value = tracked[key].as_str();
 
             let pairs = [(key, value)];

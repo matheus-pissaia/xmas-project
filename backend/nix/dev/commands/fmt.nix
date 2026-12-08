@@ -12,11 +12,10 @@ in
 {
   name = "fmt";
   usage = "[--check]";
-  help = "format the rust, nix and proto, and check each line's width; --check changes nothing";
+  help = "format the rust and nix, and check each line's width; --check changes nothing";
   tools = [
     toolchain
     pkgs.diffutils
-    pkgs.buf
     pkgs.git
     pkgs.nixfmt
     lineWidth
@@ -25,11 +24,9 @@ in
     case "$#:$*" in
       0:)
         check=()
-        proto=(--write)
         ;;
       1:--check)
         check=(--check)
-        proto=(--diff --exit-code)
         ;;
       *)
         echo "usage: dev fmt [--check]" >&2
@@ -60,7 +57,6 @@ in
     existing_files nix_files '*.nix'
     nixfmt "''${check[@]}" "''${nix_files[@]}"
 
-    buf format "''${proto[@]}"
 
     declare -a tracked_files
     existing_files tracked_files

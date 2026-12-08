@@ -1,4 +1,0 @@
-drop(features::cron::Scheduled::<()> {
-    key: database::queries::cron_runs::Key::new("a-removed-cron"),
-    _schedule: std::marker::PhantomData,
-});

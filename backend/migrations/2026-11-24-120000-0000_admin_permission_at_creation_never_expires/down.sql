@@ -1,2 +1,0 @@
-ALTER TABLE admin_user_permissions
-  DROP CONSTRAINT admin_user_permissions_at_creation_never_expires;

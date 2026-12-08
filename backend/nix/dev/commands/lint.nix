@@ -10,7 +10,6 @@ let
     extensions = [
       "awk"
       "nix"
-      "proto"
       "rs"
       "sh"
       "sql"
@@ -51,7 +50,7 @@ let
     builtins.toJSON {
       ruleDirs = [ "${comments}/rules" ];
       testConfigs = [ { testDir = "${comments}/rule-tests"; } ];
-      customLanguages = pkgs.lib.genAttrs [ "awk" "proto" "sql" "toml" ] (language: {
+      customLanguages = pkgs.lib.genAttrs [ "awk" "sql" "toml" ] (language: {
         libraryPath = grammar language;
         extensions = [ language ];
       });
@@ -84,7 +83,6 @@ in
   help = "the rules clippy can't check; --against is the commit they compare with";
   tools = [
     pkgs.ast-grep
-    pkgs.buf
     pkgs.coreutils
     pkgs.deadnix
     pkgs.gawk
@@ -159,23 +157,6 @@ in
       return "$status"
     }
 
-    proto() {
-      buf lint
-    }
-
-    breaking() {
-      local tracked
-      tracked="$(git ls-tree --name-only "$against" -- buf.yaml)"
-      if [ -z "$tracked" ]; then
-        echo "dev lint: $against has no buf.yaml, so there is no protocol to break" >&2
-        return 0
-      fi
-      base="$(mktemp --directory)"
-      trap 'rm -rf -- "$base"' EXIT
-      git archive "$against" buf.yaml proto | tar --extract --directory "$base"
-      buf breaking --config "$base/buf.yaml" --against "$base"
-    }
-
     modules() {
       local found=()
       files found mod.rs '*/mod.rs'
@@ -197,8 +178,7 @@ in
         "''${features[@]}" >&2 || status=$?
       case "$status" in
         0)
-          echo "a feature above names a transport: that belongs in handlers/src/grpc or" \
-            "handlers/src/rest" >&2
+          echo "a feature above names a transport: that belongs in handlers/src/rest" >&2
           return 1
           ;;
         1) return 0 ;;
@@ -465,8 +445,6 @@ in
     }
 
     rule nix nix_files
-    rule proto proto
-    rule breaking breaking
     rule modules modules
     rule layers layers
     rule clippy-configs clippy_configs

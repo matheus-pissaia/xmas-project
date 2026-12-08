@@ -39,14 +39,4 @@ macro_rules! diesel_ids {
     };
 }
 
-diesel_ids!(
-    SampleId(i32) as Integer,
-    AdminUserId(i32) as Integer,
-    AdminSessionId(i64) as BigInt,
-    AdminAuthAttemptId(i64) as BigInt,
-    AdminTotpEnrolmentId(i64) as BigInt,
-    AdminTotpId(i32) as Integer,
-    AdminLogId(i64) as BigInt,
-    AdminPermissionId(i64) as BigInt,
-    AdminPasskeyId(i32) as Integer,
-);
+diesel_ids!(SampleId(i32) as Integer,);

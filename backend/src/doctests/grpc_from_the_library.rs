@@ -1,1 +1,0 @@
-drop(scaffold::grpc::serve);

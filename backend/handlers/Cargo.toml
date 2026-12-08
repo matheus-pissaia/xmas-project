@@ -10,9 +10,7 @@ base64 = { workspace = true }
 blind_index = { workspace = true }
 database = { workspace = true }
 features = { workspace = true }
-password = { workspace = true }
 prost = { workspace = true }
-prost-types = { workspace = true }
 seal = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -22,11 +20,8 @@ time = { workspace = true, features = ["formatting"] }
 tokio = { workspace = true, features = ["rt", "sync", "time"] }
 tokio-util = { workspace = true, features = ["rt"] }
 tonic = { workspace = true, features = ["codegen", "router"] }
-tonic-prost = { workspace = true }
-totp = { workspace = true }
 tower = { workspace = true }
 tracing = { workspace = true }
-webauthn = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
@@ -40,12 +35,6 @@ seal = { workspace = true, features = ["testing"] }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util", "time"] }
 tower = { workspace = true, features = ["util"] }
 tracing-subscriber = { workspace = true }
-
-[build-dependencies]
-heck = { workspace = true }
-prost = { workspace = true }
-prost-types = { workspace = true }
-tonic-prost-build = { workspace = true }
 
 [lints]
 workspace = true

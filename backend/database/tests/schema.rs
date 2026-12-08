@@ -1,31 +1,5 @@
 const LAST: i16 = database::queries::outbox::Policy::DEFAULT.tries_max().cast_signed();
 
-const ADMIN_FIXTURES: &str = "
-    INSERT INTO admin_users (
-      public_id, created_at, email, email_blind_index, created_on_host
-    ) VALUES (
-      '01a1bb07-9a00-7e5f-8a6b-000000000001', '2026-11-08 12:00:00+00',
-      decode(rpad('0001', 66, '0'), 'hex'), decode('0003' || repeat('01', 32), 'hex'),
-      'scaffold-7d9f8b6c4-x2k8q'
-    );
-    INSERT INTO admin_user_passwords (admin_user_id, source, password_hash, set_at)
-    SELECT id, 'issued',
-      '$argon2id$v=19$m=65536,t=3,p=4$BwcHBwcHBwcHBwcHBwcHBw$'
-        || 'IxQ8XQNLJVfIQnKB3y93POS66vFs3QMdfISZvazHzuo',
-      created_at
-    FROM admin_users;
-    INSERT INTO admin_user_auth_attempts (
-      admin_user_id, kind, method, outcome, client_address, at
-    )
-    SELECT id, 'sign_in', 'password', 'succeeded', '203.0.113.7', '2026-11-08 12:00:00+00'
-    FROM admin_users;
-    INSERT INTO admin_sessions (
-      admin_user_id, token_sha256, created_at, last_seen_at, sign_in_attempt_id
-    )
-    SELECT id, decode(repeat('03', 32), 'hex'), '2026-11-08 12:00:00+00',
-      '2026-11-08 12:00:00+00', (SELECT max(id) FROM admin_user_auth_attempts)
-    FROM admin_users";
-
 const FIXTURES: &str = "
     INSERT INTO samples (
       public_id, created_at, non_empty_text, non_empty_bytea, positive_smallint, positive_integer,
@@ -37,11 +11,10 @@ const FIXTURES: &str = "
       decode('0001' || repeat('01', 32), 'hex')
     );
     INSERT INTO key_checks (
-      id, created_at, sensitive, regular, totp, admin_log, blind_index
+      id, created_at, sensitive, regular, blind_index
     ) VALUES (
       TRUE, '2026-11-08 12:00:00+00', decode(rpad('0001', 62, '0'), 'hex'),
-      decode(rpad('0002', 62, '0'), 'hex'), decode(rpad('0003', 62, '0'), 'hex'),
-      decode(rpad('0004', 62, '0'), 'hex'), decode('0002' || repeat('01', 32), 'hex')
+      decode(rpad('0002', 62, '0'), 'hex'), decode('0002' || repeat('01', 32), 'hex')
     );
     INSERT INTO outbox (
       address, payload, created_at, attempts, available_at, tries_max, pause_first_ms,
@@ -50,16 +23,9 @@ const FIXTURES: &str = "
       'a-message', '{\"n\": 1}', '2026-11-08 12:00:00+00', 0, '2026-11-08 12:00:00+00', 12, 1000,
       600000, 0, 'lasting', 'concurrent'
     );
-    INSERT INTO crons (key, enabled, changed_at, changed_by_admin_user_id)
-    SELECT cron.key, TRUE, admin_users.created_at, admin_users.id
-    FROM admin_users
-    CROSS JOIN (VALUES ('a-cron'), ('another-cron')) AS cron (key);
     INSERT INTO cron_runs (key, interval_ms, slot, started_at, deadline) VALUES (
       'a-cron', 60000, '2026-11-08 12:00:00+00', '2026-11-08 12:00:01+00', '2026-11-08 12:01:01+00'
     )";
-
-const ATTEMPT: &str = "INSERT INTO admin_user_auth_attempts \
-                       (admin_user_id, kind, method, outcome, client_address, at)";
 
 const REFUSALS: &[(&str, &str, tokio_postgres::error::SqlState)] = &[
     (
@@ -364,26 +330,12 @@ const REFUSALS: &[(&str, &str, tokio_postgres::error::SqlState)] = &[
         tokio_postgres::error::SqlState::UNIQUE_VIOLATION,
     ),
     (
-        "a cron run of a key with no row in crons",
-        "INSERT INTO cron_runs (key, interval_ms, slot, started_at, deadline) VALUES (
-           'never-switched', 60000, '2026-11-08 12:00:00+00', '2026-11-08 12:00:01+00',
-           '2026-11-08 12:01:01+00'
-         )",
-        tokio_postgres::error::SqlState::FOREIGN_KEY_VIOLATION,
-    ),
-    (
         "a second run of one cron's slot",
         "INSERT INTO cron_runs (key, interval_ms, slot, started_at, deadline, finished_at, outcome)
          VALUES (
            'a-cron', 60000, '2026-11-08 12:00:00+00', '2026-11-08 12:00:02+00',
            '2026-11-08 12:01:02+00', '2026-11-08 12:00:03+00', 'success'
          )",
-        tokio_postgres::error::SqlState::UNIQUE_VIOLATION,
-    ),
-    (
-        "a second row of key checks",
-        "INSERT INTO key_checks (id, created_at, sensitive, regular, totp, admin_log, blind_index)
-         SELECT TRUE, created_at, sensitive, regular, totp, admin_log, blind_index FROM key_checks",
         tokio_postgres::error::SqlState::UNIQUE_VIOLATION,
     ),
     (
@@ -399,16 +351,6 @@ const REFUSALS: &[(&str, &str, tokio_postgres::error::SqlState)] = &[
     (
         "a key check of Regular of another class",
         "UPDATE key_checks SET regular = sensitive",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a key check of Totp of another class",
-        "UPDATE key_checks SET totp = regular",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a key check of AdminLog of another class",
-        "UPDATE key_checks SET admin_log = totp",
         tokio_postgres::error::SqlState::CHECK_VIOLATION,
     ),
     (
@@ -447,55 +389,9 @@ const REFUSALS: &[(&str, &str, tokio_postgres::error::SqlState)] = &[
         tokio_postgres::error::SqlState::CHECK_VIOLATION,
     ),
     (
-        "a message's id that the code gives",
-        "INSERT INTO outbox (id, address, payload, created_at, attempts, available_at, tries_max,
-           pause_first_ms, pause_max_ms, revivals, kind, concurrency)
-         SELECT id + 1, address, payload, created_at, attempts, available_at, tries_max,
-         pause_first_ms, pause_max_ms, revivals, kind, concurrency FROM outbox",
-        tokio_postgres::error::SqlState::GENERATED_ALWAYS,
-    ),
-    (
         "a message's id that an update gives",
         "UPDATE outbox SET id = id + 1",
         tokio_postgres::error::SqlState::GENERATED_ALWAYS,
-    ),
-    (
-        "a row of outbox with no id",
-        "INSERT INTO outbox (id, address, payload, created_at, attempts, available_at, tries_max,
-           pause_first_ms, pause_max_ms, revivals, kind, concurrency)
-         OVERRIDING SYSTEM VALUE
-         SELECT NULL, address, payload, created_at, attempts, available_at, tries_max,
-         pause_first_ms, pause_max_ms, revivals, kind, concurrency FROM outbox",
-        tokio_postgres::error::SqlState::NOT_NULL_VIOLATION,
-    ),
-    (
-        "a second message of one id",
-        "INSERT INTO outbox (id, address, payload, created_at, attempts, available_at, tries_max,
-           pause_first_ms, pause_max_ms, revivals, kind, concurrency)
-         OVERRIDING SYSTEM VALUE
-         SELECT id, address, payload, created_at, attempts, available_at, tries_max,
-         pause_first_ms, pause_max_ms, revivals, kind, concurrency FROM outbox",
-        tokio_postgres::error::SqlState::UNIQUE_VIOLATION,
-    ),
-    (
-        "a message's attempts below zero",
-        "UPDATE outbox SET attempts = -1",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a message's claim of version 4",
-        "UPDATE outbox SET attempts = 1, claim = '0190a1b2-c3d4-4e5f-8a6b-7c8d9e0f1a2b'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a message's empty error",
-        "UPDATE outbox SET attempts = 1, last_error = ''",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a message's error longer than 1024 bytes",
-        "UPDATE outbox SET attempts = 1, last_error = repeat('x', 1025)",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
     ),
     (
         "a message claimed and never tried",
@@ -508,24 +404,8 @@ const REFUSALS: &[(&str, &str, tokio_postgres::error::SqlState)] = &[
         tokio_postgres::error::SqlState::CHECK_VIOLATION,
     ),
     (
-        "a message tried and put back with no error",
-        "UPDATE outbox SET attempts = 1",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
         "a dead message never tried",
         "UPDATE outbox SET dead_at = created_at, last_error = 'refused'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a dead message with no error",
-        "UPDATE outbox SET attempts = 1, dead_at = created_at",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a dead message that a claim holds",
-        "UPDATE outbox SET attempts = 1, dead_at = created_at, last_error = 'refused',
-           claim = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b'",
         tokio_postgres::error::SqlState::CHECK_VIOLATION,
     ),
     (
@@ -540,43 +420,9 @@ const REFUSALS: &[(&str, &str, tokio_postgres::error::SqlState)] = &[
         tokio_postgres::error::SqlState::CHECK_VIOLATION,
     ),
     (
-        "a message put back, due at its expiry",
-        "UPDATE outbox SET created_at = created_at - INTERVAL '1 hour',
-           kind = 'expiring', expires_at = available_at,
-           attempts = 1, last_error = 'refused'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an expired message that a claim holds",
-        "UPDATE outbox SET kind = 'expiring',
-           expires_at = created_at + INTERVAL '1 second', expired_at = created_at,
-           attempts = 1, claim = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a message both dead and expired",
-        "UPDATE outbox SET kind = 'expiring',
-           expires_at = created_at + INTERVAL '1 second', expired_at = created_at,
-           attempts = 1, dead_at = created_at, last_error = 'refused'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an expired message tried, with no error",
-        "UPDATE outbox SET kind = 'expiring', expires_at = created_at + INTERVAL '1 second',
-           expired_at = created_at + INTERVAL '1 second', attempts = 1",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
         "an expired message never tried, with an error",
         "UPDATE outbox SET kind = 'expiring', expires_at = created_at + INTERVAL '1 second',
            expired_at = created_at + INTERVAL '1 second', last_error = 'refused'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a message claimed at its expiry",
-        "UPDATE outbox SET kind = 'expiring',
-           expires_at = created_at + INTERVAL '1 second', attempts = 1,
-           claim = '01a1bb07-9de8-7e5f-8a6b-7c8d9e0f1a2b'",
         tokio_postgres::error::SqlState::CHECK_VIOLATION,
     ),
     (
@@ -610,11 +456,6 @@ const REFUSALS: &[(&str, &str, tokio_postgres::error::SqlState)] = &[
         tokio_postgres::error::SqlState::CHECK_VIOLATION,
     ),
     (
-        "a dead message before its last try",
-        "UPDATE outbox SET attempts = 1, dead_at = created_at, last_error = 'refused'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
         "a revived message with no error",
         "UPDATE outbox SET revivals = 1",
         tokio_postgres::error::SqlState::CHECK_VIOLATION,
@@ -627,330 +468,8 @@ const REFUSALS: &[(&str, &str, tokio_postgres::error::SqlState)] = &[
         tokio_postgres::error::SqlState::CHECK_VIOLATION,
     ),
     (
-        "a message's attempts past the tries of its own",
-        "UPDATE outbox SET tries_max = 2, attempts = 3,
-           claim = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a message put back after the last try of its own",
-        "UPDATE outbox SET tries_max = 2, attempts = 2, last_error = 'refused'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
         "a message of a concurrency the outbox doesn't know",
         "UPDATE outbox SET concurrency = 'parallel'",
-        tokio_postgres::error::SqlState::INVALID_TEXT_REPRESENTATION,
-    ),
-    (
-        "a second claimed message of a serial address",
-        "UPDATE outbox SET attempts = 1, claim = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b',
-           concurrency = 'serial';
-         INSERT INTO outbox (
-           address, payload, created_at, attempts, available_at, claim, tries_max, pause_first_ms,
-           pause_max_ms, revivals, kind, concurrency
-         ) SELECT address, payload, created_at, 1, available_at,
-             '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2c', tries_max, pause_first_ms, pause_max_ms,
-             revivals, kind, 'serial'
-           FROM outbox",
-        tokio_postgres::error::SqlState::UNIQUE_VIOLATION,
-    ),
-    (
-        "an admin's email in the clear",
-        "UPDATE admin_users SET email = convert_to('someone@example.com, of Recife', 'UTF8')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an admin's email of a class other than Sensitive",
-        "UPDATE admin_users SET email = decode(rpad('0002', 66, '0'), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an admin's email shorter than 3 bytes of plaintext",
-        "UPDATE admin_users SET email = decode(rpad('0001', 64, '0'), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an admin's email longer than 254 bytes of plaintext",
-        "UPDATE admin_users SET email = decode(rpad('0001', 570, '0'), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an admin's email_blind_index of 33 bytes",
-        "UPDATE admin_users SET email_blind_index = decode('0003' || repeat('01', 31), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an admin's email_blind_index of another kind",
-        "UPDATE admin_users SET email_blind_index = decode('0001' || repeat('01', 32), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a second admin of one email",
-        "INSERT INTO admin_users (
-           public_id, created_at, email, email_blind_index, created_on_host
-         )
-         SELECT '01a1bb07-9a00-7e5f-8a6b-000000000002', created_at, email, email_blind_index,
-           created_on_host
-         FROM admin_users",
-        tokio_postgres::error::SqlState::UNIQUE_VIOLATION,
-    ),
-    (
-        "a password of no admin",
-        "INSERT INTO admin_user_passwords (admin_user_id, source, password_hash, set_at)
-         SELECT admin_user_id + 1, source, password_hash, set_at FROM admin_user_passwords",
-        tokio_postgres::error::SqlState::FOREIGN_KEY_VIOLATION,
-    ),
-    (
-        "a second password of one admin",
-        "INSERT INTO admin_user_passwords (admin_user_id, source, password_hash, set_at)
-         SELECT admin_user_id, source, password_hash, set_at FROM admin_user_passwords",
-        tokio_postgres::error::SqlState::UNIQUE_VIOLATION,
-    ),
-    (
-        "a password of a source no admin has",
-        "UPDATE admin_user_passwords SET source = 'guessed'",
-        tokio_postgres::error::SqlState::INVALID_TEXT_REPRESENTATION,
-    ),
-    (
-        "an admin deactivated before it was made",
-        "UPDATE admin_users SET deactivated_at = created_at - INTERVAL '1 microsecond'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session's token digest of 31 bytes",
-        "UPDATE admin_sessions SET token_sha256 = decode(repeat('03', 31), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a second session of one token",
-        "INSERT INTO admin_users (
-           public_id, created_at, email, email_blind_index, created_on_host
-         )
-         SELECT '01a1bb07-9a00-7e5f-8a6b-000000000002', created_at, email,
-           decode('0003' || repeat('02', 32), 'hex'), created_on_host
-         FROM admin_users;
-         INSERT INTO admin_user_auth_attempts (
-           admin_user_id, kind, method, outcome, client_address, at
-         )
-         SELECT max(id), 'sign_in', 'password', 'succeeded', '203.0.113.7', max(created_at)
-         FROM admin_users;
-         INSERT INTO admin_sessions (
-           admin_user_id, token_sha256, created_at, last_seen_at, sign_in_attempt_id
-         )
-         SELECT (SELECT max(id) FROM admin_users), token_sha256, created_at, last_seen_at,
-           (SELECT max(id) FROM admin_user_auth_attempts)
-         FROM admin_sessions",
-        tokio_postgres::error::SqlState::UNIQUE_VIOLATION,
-    ),
-    (
-        "a second session of one admin",
-        "INSERT INTO admin_user_auth_attempts (
-           admin_user_id, kind, method, outcome, client_address, at
-         )
-         SELECT admin_user_id, kind, method, outcome, client_address, at
-         FROM admin_user_auth_attempts;
-         INSERT INTO admin_sessions (
-           admin_user_id, token_sha256, created_at, last_seen_at, sign_in_attempt_id
-         )
-         SELECT admin_user_id, decode(repeat('04', 32), 'hex'), created_at, last_seen_at,
-           (SELECT max(id) FROM admin_user_auth_attempts)
-         FROM admin_sessions",
-        tokio_postgres::error::SqlState::UNIQUE_VIOLATION,
-    ),
-    (
-        "a session of no attempt",
-        "UPDATE admin_sessions SET sign_in_attempt_id = sign_in_attempt_id + 1",
-        tokio_postgres::error::SqlState::FOREIGN_KEY_VIOLATION,
-    ),
-    (
-        "a session's token cleared while it is open",
-        "UPDATE admin_sessions SET token_sha256 = NULL",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session ended with its token",
-        "UPDATE admin_sessions SET ended_at = last_seen_at, ended_by = 'signed_out'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session ended for no reason",
-        "UPDATE admin_sessions SET token_sha256 = NULL, ended_at = last_seen_at",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an open session with a reason it ended",
-        "UPDATE admin_sessions SET ended_by = 'signed_out'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session ended before it was last seen",
-        "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'signed_out',
-           ended_at = last_seen_at - INTERVAL '1 microsecond'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session idle before its 30 minutes",
-        "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'idle',
-           ended_at = last_seen_at + INTERVAL '30 minutes' - INTERVAL '1 microsecond'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session expired before its 8 hours",
-        "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'expired',
-           ended_at = created_at + INTERVAL '8 hours' - INTERVAL '1 microsecond'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session replaced once its 8 hours had passed",
-        "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'replaced',
-           last_seen_at = created_at + INTERVAL '7 hours 50 minutes',
-           ended_at = created_at + INTERVAL '8 hours'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session deactivated once its 8 hours had passed",
-        "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'deactivated',
-           last_seen_at = created_at + INTERVAL '7 hours 50 minutes',
-           ended_at = created_at + INTERVAL '8 hours'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session replaced 30 minutes idle",
-        "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'replaced',
-           ended_at = last_seen_at + INTERVAL '30 minutes'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session signed out 30 minutes idle",
-        "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'signed_out',
-           ended_at = last_seen_at + INTERVAL '30 minutes'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session deactivated 30 minutes idle",
-        "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'deactivated',
-           ended_at = last_seen_at + INTERVAL '30 minutes'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session ended for a reason no session has",
-        "UPDATE admin_sessions SET ended_by = 'forgotten'",
-        tokio_postgres::error::SqlState::INVALID_TEXT_REPRESENTATION,
-    ),
-    (
-        "a session seen before it was made",
-        "UPDATE admin_sessions SET last_seen_at = created_at - INTERVAL '1 microsecond'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a session seen 8 hours after it was made",
-        "UPDATE admin_sessions SET last_seen_at = created_at + INTERVAL '8 hours'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an admin whose public id isn't of its created_at",
-        "UPDATE admin_users SET created_at = created_at + INTERVAL '1 millisecond'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an admin's password in the clear",
-        "UPDATE admin_user_passwords SET password_hash = 'hunter2'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an admin's host of a name no kernel gives",
-        "UPDATE admin_users SET created_on_host = 'pod; DROP TABLE admin_users'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt of an admin and an email",
-        "UPDATE admin_user_auth_attempts
-         SET email_blind_index = decode('0003' || repeat('01', 32), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt of neither an admin nor an email",
-        "UPDATE admin_user_auth_attempts SET admin_user_id = NULL, outcome = 'no_admin'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt of an email with an outcome of an admin's",
-        "UPDATE admin_user_auth_attempts SET admin_user_id = NULL,
-           email_blind_index = decode('0003' || repeat('01', 32), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt of an admin that found no admin",
-        "UPDATE admin_user_auth_attempts SET outcome = 'no_admin'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a password change of no admin",
-        "UPDATE admin_user_auth_attempts SET admin_user_id = NULL,
-           email_blind_index = decode('0003' || repeat('01', 32), 'hex'), outcome = 'no_admin',
-           kind = 'change_password'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "a password change of a deactivated admin",
-        "UPDATE admin_user_auth_attempts SET kind = 'change_password', outcome = 'deactivated'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt of an email_blind_index of 33 bytes",
-        "UPDATE admin_user_auth_attempts SET admin_user_id = NULL, outcome = 'no_admin',
-           email_blind_index = decode('0003' || repeat('01', 31), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt of an email_blind_index of another kind",
-        "UPDATE admin_user_auth_attempts SET admin_user_id = NULL, outcome = 'no_admin',
-           email_blind_index = decode('0001' || repeat('01', 32), 'hex')",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt of no admin row",
-        "INSERT INTO admin_user_auth_attempts (
-           admin_user_id, kind, method, outcome, client_address, at
-         )
-         SELECT admin_user_id + 1, 'sign_in', 'password', 'wrong_password', client_address, at
-         FROM admin_user_auth_attempts",
-        tokio_postgres::error::SqlState::FOREIGN_KEY_VIOLATION,
-    ),
-    (
-        "an attempt's address of a network",
-        "UPDATE admin_user_auth_attempts SET client_address = '203.0.113.0/24'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt's IPv6 address of a network",
-        "UPDATE admin_user_auth_attempts SET client_address = '2001:db8::/64'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt's IPv4 address written as IPv6",
-        "UPDATE admin_user_auth_attempts SET client_address = '::ffff:203.0.113.7'",
-        tokio_postgres::error::SqlState::CHECK_VIOLATION,
-    ),
-    (
-        "an attempt's address that isn't one",
-        "UPDATE admin_user_auth_attempts SET client_address = 'localhost'",
-        tokio_postgres::error::SqlState::INVALID_TEXT_REPRESENTATION,
-    ),
-    (
-        "an attempt of a kind no attempt has",
-        "UPDATE admin_user_auth_attempts SET kind = 'guessed'",
-        tokio_postgres::error::SqlState::INVALID_TEXT_REPRESENTATION,
-    ),
-    (
-        "an attempt of a method no attempt has",
-        "UPDATE admin_user_auth_attempts SET method = 'guessed'",
-        tokio_postgres::error::SqlState::INVALID_TEXT_REPRESENTATION,
-    ),
-    (
-        "an attempt of an outcome no attempt has",
-        "UPDATE admin_user_auth_attempts SET outcome = 'guessed'",
         tokio_postgres::error::SqlState::INVALID_TEXT_REPRESENTATION,
     ),
 ];
@@ -959,22 +478,6 @@ const REFUSALS: &[(&str, &str, tokio_postgres::error::SqlState)] = &[
 async fn lets_through_each_statement_at_the_edge_of_an_expiry_s_rule() {
     let (_test_database, client) = setup().await.unwrap();
     let edges = [
-        (
-            "a session replaced the microsecond before its 8 hours pass",
-            "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'replaced',
-               last_seen_at = created_at + INTERVAL '7 hours 50 minutes',
-               ended_at = created_at + INTERVAL '8 hours' - INTERVAL '1 microsecond'",
-        ),
-        (
-            "a session signed out the microsecond before it is 30 minutes idle",
-            "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'signed_out',
-               ended_at = last_seen_at + INTERVAL '30 minutes' - INTERVAL '1 microsecond'",
-        ),
-        (
-            "a session idle once its 8 hours have passed",
-            "UPDATE admin_sessions SET token_sha256 = NULL, ended_by = 'idle',
-               ended_at = created_at + INTERVAL '9 hours'",
-        ),
         (
             "a message claimed the millisecond before its expiry",
             "UPDATE outbox SET kind = 'expiring',
@@ -1217,9 +720,6 @@ async fn lets_through_each_statement_at_the_edge_of_a_retry_policy_s_rule() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-const SALT: &str = "BwcHBwcHBwcHBwcHBwcHBw";
-const OUTPUT: &str = "IxQ8XQNLJVfIQnKB3y93POS66vFs3QMdfISZvazHzuo";
-
 const NOT_NULL_COLUMNS: &[(&str, &str)] = &[
     ("samples", "public_id"),
     ("samples", "created_at"),
@@ -1243,8 +743,6 @@ const NOT_NULL_COLUMNS: &[(&str, &str)] = &[
     ("key_checks", "created_at"),
     ("key_checks", "sensitive"),
     ("key_checks", "regular"),
-    ("key_checks", "totp"),
-    ("key_checks", "admin_log"),
     ("key_checks", "blind_index"),
     ("outbox", "address"),
     ("outbox", "payload"),
@@ -1257,23 +755,6 @@ const NOT_NULL_COLUMNS: &[(&str, &str)] = &[
     ("outbox", "revivals"),
     ("outbox", "kind"),
     ("outbox", "concurrency"),
-    ("admin_users", "public_id"),
-    ("admin_users", "created_at"),
-    ("admin_users", "email"),
-    ("admin_users", "email_blind_index"),
-    ("admin_users", "created_on_host"),
-    ("admin_user_passwords", "source"),
-    ("admin_user_passwords", "password_hash"),
-    ("admin_user_passwords", "set_at"),
-    ("admin_sessions", "admin_user_id"),
-    ("admin_sessions", "created_at"),
-    ("admin_sessions", "last_seen_at"),
-    ("admin_sessions", "sign_in_attempt_id"),
-    ("admin_user_auth_attempts", "kind"),
-    ("admin_user_auth_attempts", "method"),
-    ("admin_user_auth_attempts", "outcome"),
-    ("admin_user_auth_attempts", "client_address"),
-    ("admin_user_auth_attempts", "at"),
 ];
 
 async fn setup()
@@ -1282,7 +763,6 @@ async fn setup()
     let (client, connection) =
         tokio_postgres::connect(test_database.url(), tokio_postgres::NoTls).await?;
     tokio::spawn(connection);
-    client.batch_execute(ADMIN_FIXTURES).await?;
     client.batch_execute(FIXTURES).await?;
     Ok((test_database, client))
 }
@@ -1290,9 +770,7 @@ async fn setup()
 #[tokio::test]
 async fn refuses_each_statement_that_breaks_a_rule() {
     let (_test_database, client) = setup().await.unwrap();
-    let triggers = "ALTER TABLE key_checks DISABLE TRIGGER key_checks_fixed;
-                    ALTER TABLE admin_user_auth_attempts
-                      DISABLE TRIGGER admin_user_auth_attempts_kept";
+    let triggers = "ALTER TABLE key_checks DISABLE TRIGGER key_checks_fixed";
     client.batch_execute(triggers).await.unwrap();
 
     let nulls = NOT_NULL_COLUMNS.iter().map(|(table, column)| {
@@ -1322,42 +800,8 @@ async fn refuses_each_statement_that_breaks_a_rule() {
     .map(|(label, statement)| {
         (label.to_owned(), statement, tokio_postgres::error::SqlState::CHECK_VIOLATION)
     });
-    let short_salt = &SALT[..20];
-    let short_output = &OUTPUT[..40];
-    let off_salt = format!("{}x", &SALT[..SALT.len() - 1]);
-    let off_output = format!("{}p", &OUTPUT[..OUTPUT.len() - 1]);
-    let not_argon2id = [
-        ("empty", String::new()),
-        ("bcrypt", "$2b$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW".to_owned()),
-        ("argon2i", format!("$argon2i$v=19$m=65536,t=3,p=4${SALT}${OUTPUT}")),
-        ("argon2id v16", format!("$argon2id$v=16$m=65536,t=3,p=4${SALT}${OUTPUT}")),
-        ("of no version", format!("$argon2id$m=65536,t=3,p=4${SALT}${OUTPUT}")),
-        ("of a zero cost", format!("$argon2id$v=19$m=0,t=3,p=4${SALT}${OUTPUT}")),
-        ("of weaker parameters", format!("$argon2id$v=19$m=19456,t=2,p=1${SALT}${OUTPUT}")),
-        ("of stronger parameters", format!("$argon2id$v=19$m=65536,t=4,p=4${SALT}${OUTPUT}")),
-        ("of a cost Argon2 refuses", format!("$argon2id$v=19$m=1,t=1,p=1${SALT}${OUTPUT}")),
-        ("of a non-canonical salt", format!("$argon2id$v=19$m=65536,t=3,p=4${off_salt}${OUTPUT}")),
-        ("of a non-canonical hash", format!("$argon2id$v=19$m=65536,t=3,p=4${SALT}${off_output}")),
-        ("of a short salt", format!("$argon2id$v=19$m=65536,t=3,p=4${short_salt}${OUTPUT}")),
-        ("of a short hash", format!("$argon2id$v=19$m=65536,t=3,p=4${SALT}${short_output}")),
-        ("padded", format!("$argon2id$v=19$m=65536,t=3,p=4${SALT}==${OUTPUT}=")),
-        ("of a key id", format!("$argon2id$v=19$m=65536,t=3,p=4,keyid=AAAA${SALT}${OUTPUT}")),
-        (
-            "with a line after it",
-            format!("$argon2id$v=19$m=65536,t=3,p=4${SALT}${OUTPUT}\nhunter2"),
-        ),
-    ]
-    .into_iter()
-    .map(|(label, text)| {
-        let label = format!("an admin's password hash {label}");
-        let statement = format!("UPDATE admin_user_passwords SET password_hash = E'{text}'");
-        (label, statement, tokio_postgres::error::SqlState::CHECK_VIOLATION)
-    });
-
     let mut wrong = Vec::new();
-    for (label, statement, expected) in
-        listed.chain(past_the_last_try).chain(not_argon2id).chain(nulls)
-    {
+    for (label, statement, expected) in listed.chain(past_the_last_try).chain(nulls) {
         match client.batch_execute(&statement).await {
             Ok(()) => wrong.push(format!("{label}: let through")),
             Err(error) if error.code() == Some(&expected) => {},
@@ -1465,227 +909,4 @@ async fn refused_by(
         }
     }
     wrong
-}
-
-const OTHER_HASH: &str = "$argon2id$v=19$m=65536,t=3,p=4$CAgICAgICAgICAgICAgICA$\
-                          IxQ8XQNLJVfIQnKB3y93POS66vFs3QMdfISZvazHzuo";
-
-fn attempt(kind: &str, outcome: &str, at: &str) -> String {
-    format!(
-        "{ATTEMPT}
-         SELECT id, '{kind}', 'password', '{outcome}', '203.0.113.7', created_at + {at}
-         FROM admin_users"
-    )
-}
-
-fn sign_in(outcome: &str, at: &str) -> String {
-    attempt("sign_in", outcome, at)
-}
-
-#[tokio::test]
-async fn an_attempt_is_never_changed_or_deleted() {
-    let (_test_database, client) = setup().await.unwrap();
-    client.batch_execute(&sign_in("wrong_password", "INTERVAL '1 second'")).await.unwrap();
-
-    let changes = [
-        ("an outcome changed", "UPDATE admin_user_auth_attempts SET outcome = 'wrong_password'"),
-        (
-            "an address changed",
-            "UPDATE admin_user_auth_attempts SET client_address = '198.51.100.4'",
-        ),
-        ("a time changed", "UPDATE admin_user_auth_attempts SET at = at + INTERVAL '1 second'"),
-        (
-            "an attempt that made no session deleted",
-            "DELETE FROM admin_user_auth_attempts WHERE outcome = 'wrong_password'",
-        ),
-    ];
-    let wrong = refused_by(&client, &changes, "admin_user_auth_attempts_kept").await;
-
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    let count = client.query_one("SELECT count(*) FROM admin_user_auth_attempts", &[]);
-    assert_eq!(count.await.unwrap().get::<_, i64>(0), 2);
-}
-
-const OTHER_ADMIN: &str = "INSERT INTO admin_users (
-      public_id, created_at, email, email_blind_index, created_on_host
-    )
-    SELECT '01a1bb07-9a00-7e5f-8a6b-000000000002', created_at, email,
-      decode('0003' || repeat('02', 32), 'hex'), created_on_host
-    FROM admin_users";
-
-#[tokio::test]
-async fn an_admin_is_deleted_with_its_password_only_while_no_attempt_is_its_own() {
-    let test_database = database::testing::test_database().await;
-    let (client, connection) =
-        tokio_postgres::connect(test_database.url(), tokio_postgres::NoTls).await.unwrap();
-    tokio::spawn(connection);
-    client.batch_execute(ADMIN_FIXTURES).await.unwrap();
-
-    let ran = client.batch_execute("DELETE FROM admin_users").await;
-
-    let refused = ran.as_ref().err().and_then(|error| error.as_db_error());
-    let refused = refused.map(|error| (error.code(), error.constraint()));
-    assert_eq!(
-        refused,
-        Some((
-            &tokio_postgres::error::SqlState::RESTRICT_VIOLATION,
-            Some("admin_user_auth_attempts_admin_user_id_fkey")
-        )),
-        "{ran:?}"
-    );
-    let other = format!(
-        "{OTHER_ADMIN};
-         INSERT INTO admin_user_passwords (admin_user_id, source, password_hash, set_at)
-         SELECT id, 'issued', '{OTHER_HASH}', created_at FROM admin_users
-         WHERE id NOT IN (SELECT admin_user_id FROM admin_user_passwords)"
-    );
-    client.batch_execute(&other).await.unwrap();
-    let deleted = "DELETE FROM admin_users
-                   WHERE id NOT IN (SELECT admin_user_id FROM admin_user_auth_attempts)";
-    assert_eq!(client.execute(deleted, &[]).await.unwrap(), 1);
-    let left = "SELECT (SELECT count(*) FROM admin_users)
-                  + (SELECT count(*) FROM admin_user_passwords)";
-    let left = client.query_one(left, &[]).await.unwrap();
-    assert_eq!(left.get::<_, i64>(0), 2);
-    client.batch_execute("TRUNCATE admin_users CASCADE").await.unwrap();
-    let left = "SELECT (SELECT count(*) FROM admin_sessions)
-                  + (SELECT count(*) FROM admin_user_auth_attempts)";
-    let left = client.query_one(left, &[]).await.unwrap();
-    assert_eq!(left.get::<_, i64>(0), 0);
-}
-
-#[tokio::test]
-async fn an_open_session_is_of_an_active_admin_and_its_succeeded_sign_in() {
-    let (_test_database, client) = setup().await.unwrap();
-    client.batch_execute(OTHER_ADMIN).await.unwrap();
-    let other_sign_in = "
-        INSERT INTO admin_user_auth_attempts (
-          admin_user_id, kind, method, outcome, client_address, at
-        )
-        SELECT max(id), 'sign_in', 'password', 'succeeded', '203.0.113.7', max(created_at)
-        FROM admin_users;
-        INSERT INTO admin_user_auth_attempts (
-          admin_user_id, kind, method, outcome, client_address, at
-        )
-        SELECT min(id), 'sign_in', 'password', 'wrong_password', '203.0.113.7', min(created_at)
-        FROM admin_users;
-        INSERT INTO admin_user_auth_attempts (
-          admin_user_id, kind, method, outcome, client_address, at
-        )
-        SELECT min(id), 'change_password', 'password', 'succeeded', '203.0.113.7', min(created_at)
-        FROM admin_users;
-        UPDATE admin_users SET deactivated_at = created_at
-        WHERE id = (SELECT max(id) FROM admin_users)";
-    client.batch_execute(other_sign_in).await.unwrap();
-
-    let refusals = [
-        (
-            "an admin deactivated while its session is open",
-            "UPDATE admin_users SET deactivated_at = created_at
-             WHERE id = (SELECT min(id) FROM admin_users)",
-            "admin_sessions_open_of_an_active_admin",
-        ),
-        (
-            "a session opened for a deactivated admin",
-            "INSERT INTO admin_sessions (
-               admin_user_id, token_sha256, created_at, last_seen_at, sign_in_attempt_id
-             )
-             SELECT id, decode(repeat('04', 32), 'hex'), created_at, created_at,
-               (SELECT id FROM admin_user_auth_attempts
-                WHERE admin_user_id = admin_users.id AND kind = 'sign_in' AND outcome = 'succeeded')
-             FROM admin_users WHERE id = (SELECT max(id) FROM admin_users)",
-            "admin_sessions_open_of_an_active_admin",
-        ),
-        (
-            "a session of another admin's succeeded sign-in",
-            "UPDATE admin_sessions SET token_sha256 = NULL, ended_at = last_seen_at,
-               ended_by = 'signed_out';
-             INSERT INTO admin_sessions (
-               admin_user_id, token_sha256, created_at, last_seen_at, sign_in_attempt_id
-             )
-             SELECT min(id), decode(repeat('05', 32), 'hex'), min(created_at), min(created_at),
-               (SELECT id FROM admin_user_auth_attempts
-                WHERE admin_user_id = (SELECT max(id) FROM admin_users)
-                  AND kind = 'sign_in' AND outcome = 'succeeded')
-             FROM admin_users",
-            "admin_sessions_of_its_sign_in",
-        ),
-        (
-            "a session of a failed sign-in",
-            "UPDATE admin_sessions SET token_sha256 = NULL, ended_at = last_seen_at,
-               ended_by = 'signed_out';
-             INSERT INTO admin_sessions (
-               admin_user_id, token_sha256, created_at, last_seen_at, sign_in_attempt_id
-             )
-             SELECT min(id), decode(repeat('06', 32), 'hex'), min(created_at), min(created_at),
-               (SELECT id FROM admin_user_auth_attempts WHERE outcome = 'wrong_password')
-             FROM admin_users",
-            "admin_sessions_of_its_sign_in",
-        ),
-        (
-            "a session of a password change",
-            "UPDATE admin_sessions SET token_sha256 = NULL, ended_at = last_seen_at,
-               ended_by = 'signed_out';
-             INSERT INTO admin_sessions (
-               admin_user_id, token_sha256, created_at, last_seen_at, sign_in_attempt_id
-             )
-             SELECT min(id), decode(repeat('07', 32), 'hex'), min(created_at), min(created_at),
-               (SELECT id FROM admin_user_auth_attempts WHERE kind = 'change_password')
-             FROM admin_users",
-            "admin_sessions_of_its_sign_in",
-        ),
-        (
-            "a session made at another time than its sign-in",
-            "UPDATE admin_sessions SET token_sha256 = NULL, ended_at = last_seen_at,
-               ended_by = 'signed_out';
-             INSERT INTO admin_user_auth_attempts (
-               admin_user_id, kind, method, outcome, client_address, at
-             )
-             SELECT min(id), 'sign_in', 'password', 'succeeded', '203.0.113.7', min(created_at)
-             FROM admin_users;
-             INSERT INTO admin_sessions (
-               admin_user_id, token_sha256, created_at, last_seen_at, sign_in_attempt_id
-             )
-             SELECT min(id), decode(repeat('08', 32), 'hex'),
-               min(created_at) + INTERVAL '1 second', min(created_at) + INTERVAL '1 second',
-               (SELECT max(id) FROM admin_user_auth_attempts)
-             FROM admin_users",
-            "admin_sessions_of_its_sign_in",
-        ),
-    ];
-
-    let mut wrong = Vec::new();
-    for (label, statement, constraint) in refusals {
-        let ran = client.batch_execute(&format!("BEGIN; {statement}; ROLLBACK")).await;
-        let refused = ran.as_ref().err().and_then(|error| error.as_db_error());
-        let refused = refused.map(|error| (error.code(), error.constraint()));
-        let expected = (&tokio_postgres::error::SqlState::FOREIGN_KEY_VIOLATION, Some(constraint));
-        if refused != Some(expected) {
-            wrong.push(format!("{label}: {ran:?}"));
-        }
-        client.batch_execute("ROLLBACK").await.unwrap();
-    }
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-
-    let end_and_deactivate = "
-        UPDATE admin_sessions SET token_sha256 = NULL, ended_at = last_seen_at,
-          ended_by = 'deactivated';
-        UPDATE admin_users SET deactivated_at = created_at
-        WHERE id = (SELECT min(id) FROM admin_users)";
-    client.batch_execute(end_and_deactivate).await.unwrap();
-    let reopened = client
-        .batch_execute(
-            "UPDATE admin_sessions SET token_sha256 = decode(repeat('09', 32), 'hex'),
-               ended_at = NULL, ended_by = NULL",
-        )
-        .await
-        .unwrap_err();
-    let reopened = reopened.as_db_error().map(|error| (error.code(), error.constraint()));
-    assert_eq!(
-        reopened,
-        Some((
-            &tokio_postgres::error::SqlState::FOREIGN_KEY_VIOLATION,
-            Some("admin_sessions_open_of_an_active_admin")
-        ))
-    );
 }

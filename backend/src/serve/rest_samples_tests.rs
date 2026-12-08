@@ -506,11 +506,6 @@ async fn gives_each_time_in_utc_as_rfc_3339() {
 #[tokio::test]
 async fn a_secret_that_doesnt_open_is_the_servers_failure() {
     let served = crate::testing::Served::start().await.unwrap();
-    let mut grpc = crate::proto::samples_service_client::SamplesServiceClient::connect(
-        served.grpc_url.clone(),
-    )
-    .await
-    .unwrap();
     let created = create(&served, &taken()).await.body;
     let public_id = created["public_id"].as_str().unwrap();
     let flip = "UPDATE samples
@@ -522,103 +517,6 @@ async fn a_secret_that_doesnt_open_is_the_servers_failure() {
         (got.status, got.body),
         (axum::http::StatusCode::INTERNAL_SERVER_ERROR, message("internal error"))
     );
-    let request = crate::proto::GetSampleRequest { public_id: public_id.to_owned() };
-    let status = grpc.get_sample(request).await.unwrap_err();
-    assert_eq!((status.code(), status.message()), (tonic::Code::Internal, "internal error"));
-}
-
-#[tokio::test]
-async fn a_sample_made_over_either_transport_reads_back_over_the_other() {
-    let served = crate::testing::Served::start().await.unwrap();
-    let mut grpc = crate::proto::samples_service_client::SamplesServiceClient::connect(
-        served.grpc_url.clone(),
-    )
-    .await
-    .unwrap();
-    let look = served.look().await.unwrap();
-
-    let over_rest = create(&served, &taken()).await.body;
-    let public_id = over_rest["public_id"].as_str().unwrap().to_owned();
-    let request = crate::proto::GetSampleRequest { public_id };
-    let read_over_grpc = grpc.get_sample(request).await.unwrap().into_inner().sample.unwrap();
-
-    let request = crate::proto::CreateSampleRequest {
-        non_empty_text: "b".to_owned(),
-        non_empty_bytea: vec![0, 255],
-        positive_smallint: 1,
-        positive_integer: 2,
-        positive_bigint: 3,
-        non_negative_smallint: 4,
-        non_negative_integer: 5,
-        non_negative_bigint: 6,
-        tautology: true,
-        uuidv7: V7.to_owned(),
-        secret: "São Paulo".to_owned(),
-        note: None,
-    };
-    let over_grpc = grpc.create_sample(request).await.unwrap().into_inner().sample.unwrap();
-    let read_over_rest = get(&served, &format!("/samples/{}", over_grpc.public_id)).await;
-
-    let [first, second] = stored(&look).await.unwrap().try_into().unwrap();
-    assert_eq!(over_rest, first);
-    assert_eq!(
-        (read_over_rest.status, read_over_rest.body),
-        (axum::http::StatusCode::OK, second.clone())
-    );
-    assert_eq!(grpc_as_json(&read_over_grpc), first);
-    assert_eq!(grpc_as_json(&over_grpc), second);
-    assert_eq!(second["non_empty_bytea"], "AP8=");
-    assert_eq!(
-        (&first["secret"], &second["secret"]),
-        (&serde_json::json!(SECRET), &serde_json::json!("São Paulo"))
-    );
-    assert_eq!(
-        (&first["note"], &second["note"]),
-        (&serde_json::json!(NOTE), &serde_json::Value::Null)
-    );
-
-    let request = || crate::proto::ArchiveSampleRequest { public_id: over_grpc.public_id.clone() };
-    grpc.archive_sample(request()).await.unwrap();
-    let refused = grpc.archive_sample(request()).await.unwrap_err();
-    let over_rest = archive(&served, &over_grpc.public_id).await;
-    assert_eq!(refused.code(), tonic::Code::FailedPrecondition);
-    assert_eq!(
-        (over_rest.status, over_rest.body),
-        (axum::http::StatusCode::CONFLICT, message(refused.message()))
-    );
-}
-
-fn grpc_as_json(sample: &crate::proto::Sample) -> serde_json::Value {
-    let time = |at: Option<prost_types::Timestamp>| {
-        at.map(|at| {
-            let microseconds = i128::from(at.seconds) * 1_000_000 + i128::from(at.nanos / 1_000);
-            let at = time::OffsetDateTime::from_unix_timestamp_nanos(microseconds * 1_000).unwrap();
-            at.format(&time::format_description::well_known::Rfc3339).unwrap()
-        })
-    };
-    let archived_at = match sample.archival {
-        Some(crate::proto::sample::Archival::Active(())) => None,
-        Some(crate::proto::sample::Archival::Archived(at)) => Some(at),
-        None => panic!("sample archival unset: {sample:?}"),
-    };
-    serde_json::json!({
-        "public_id": sample.public_id,
-        "non_empty_text": sample.non_empty_text,
-        "non_empty_bytea":
-            base64::engine::general_purpose::STANDARD.encode(&sample.non_empty_bytea),
-        "positive_smallint": sample.positive_smallint,
-        "positive_integer": sample.positive_integer,
-        "positive_bigint": sample.positive_bigint.to_string(),
-        "non_negative_smallint": sample.non_negative_smallint,
-        "non_negative_integer": sample.non_negative_integer,
-        "non_negative_bigint": sample.non_negative_bigint.to_string(),
-        "tautology": sample.tautology,
-        "uuidv7": sample.uuidv7,
-        "created_at": time(sample.created_at),
-        "archived_at": time(archived_at),
-        "secret": sample.secret,
-        "note": sample.note,
-    })
 }
 
 const STORE_TAKES: &str = "SELECT jsonb_build_object(

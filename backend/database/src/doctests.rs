@@ -24,16 +24,12 @@ macro_rules! doctests {
 }
 
 doctests! {
-    active_admin_built_by_hand: fails E0451,
-    admin_created_with_a_password_hash: runs,
-    admin_created_with_a_str_for_its_password_hash: fails E0308,
     address_column_compared_with_text: fails E0277,
     address_in_kebab_case: runs,
     address_not_in_kebab_case: fails E0080,
     blind_index_built_by_hand: fails E0423,
     blind_index_built_from_bytes: fails E0277,
     blind_index_column_compared_with_bytes: fails E0277,
-    blind_index_column_written_and_read_as_its_kind: runs,
     claimed_run_built_by_hand: fails E0451,
     commit_inside_a_transaction: fails E0599,
     cron_error_column_compared_with_non_empty_text: fails E0277,
@@ -42,7 +38,6 @@ doctests! {
     cron_key_not_in_kebab_case: fails E0080,
     database_in_pool_crate: fails E0425,
     each_column_compared_with_its_type: runs,
-    email_blind_index_column_set_to_a_secret_s: fails E0277,
     get_one_of_a_select: fails E0277,
     get_one_returning_a_column: runs,
     get_one_returning_nothing: fails E0277,
@@ -78,7 +73,6 @@ doctests! {
     positive_integer_column_compared_with_an_integer: fails E0277,
     positive_smallint_built_by_hand: fails E0423,
     positive_smallint_column_compared_with_an_integer: fails E0277,
-    recorded_sign_in_used_twice: fails E0382,
     regular_column_read_as_sensitive: fails E0277,
     regular_column_set_to_sensitive: fails E0277,
     regular_column_written_and_read_as_regular: runs,

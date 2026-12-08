@@ -153,8 +153,6 @@ files:
   - password/src/**
   - seal/src/**
   - stop/src/**
-  - totp/src/**
-  - webauthn/src/**
 ignores:
   - '*/src/doctests/**'
 rule:

@@ -4,12 +4,6 @@ const PUBLIC: database_runtime::PoolOptions = database_runtime::PoolOptions::new
     database::WaitTimeout::new(std::time::Duration::from_secs(5)).unwrap(),
 );
 
-const ADMIN: database_runtime::PoolOptions = database_runtime::PoolOptions::new(
-    "admin",
-    std::num::NonZeroU16::new(2).unwrap(),
-    database::WaitTimeout::new(std::time::Duration::from_secs(5)).unwrap(),
-);
-
 const OUTBOX: database_runtime::PoolOptions = database_runtime::PoolOptions::new(
     "outbox",
     std::num::NonZeroU16::new(10).unwrap(),
@@ -22,38 +16,29 @@ const CRONS: database_runtime::PoolOptions = database_runtime::PoolOptions::new(
     database::WaitTimeout::new(std::time::Duration::from_secs(5)).unwrap(),
 );
 
-pub(crate) const COMMAND: database_runtime::PoolOptions = database_runtime::PoolOptions::new(
-    "command",
-    std::num::NonZeroU16::MIN,
-    database::WaitTimeout::new(std::time::Duration::from_secs(5)).unwrap(),
-);
-
 #[derive(Clone, Copy)]
 enum ServedPool {
     Public,
-    Admin,
     Outbox,
     Crons,
 }
 
 impl ServedPool {
-    const COUNT: usize = 4;
+    const COUNT: usize = 3;
 
-    const ALL: [Self; Self::COUNT] = [Self::Public, Self::Admin, Self::Outbox, Self::Crons];
+    const ALL: [Self; Self::COUNT] = [Self::Public, Self::Outbox, Self::Crons];
 
     const fn index(self) -> usize {
         match self {
             Self::Public => 0,
-            Self::Admin => 1,
-            Self::Outbox => 2,
-            Self::Crons => 3,
+            Self::Outbox => 1,
+            Self::Crons => 2,
         }
     }
 
     const fn options(self) -> database_runtime::PoolOptions {
         match self {
             Self::Public => PUBLIC,
-            Self::Admin => ADMIN,
             Self::Outbox => OUTBOX,
             Self::Crons => CRONS,
         }
@@ -62,25 +47,12 @@ impl ServedPool {
 
 const _: () = {
     assert!(matches!(ServedPool::ALL[ServedPool::Public.index()], ServedPool::Public));
-    assert!(matches!(ServedPool::ALL[ServedPool::Admin.index()], ServedPool::Admin));
     assert!(matches!(ServedPool::ALL[ServedPool::Outbox.index()], ServedPool::Outbox));
     assert!(matches!(ServedPool::ALL[ServedPool::Crons.index()], ServedPool::Crons));
 };
 
-const SERVED: [database_runtime::PoolOptions; ServedPool::COUNT] = [
-    ServedPool::Public.options(),
-    ServedPool::Admin.options(),
-    ServedPool::Outbox.options(),
-    ServedPool::Crons.options(),
-];
-
-const ALL: [database_runtime::PoolOptions; ServedPool::COUNT + 1] = [
-    ServedPool::Public.options(),
-    ServedPool::Admin.options(),
-    ServedPool::Outbox.options(),
-    ServedPool::Crons.options(),
-    COMMAND,
-];
+const SERVED: [database_runtime::PoolOptions; ServedPool::COUNT] =
+    [ServedPool::Public.options(), ServedPool::Outbox.options(), ServedPool::Crons.options()];
 
 const LEADER_LOCK_SESSIONS: u16 = 1;
 
@@ -139,14 +111,14 @@ pub(crate) const CONNECTIONS_REQUIRED: u16 = {
         Some(total) => total,
         None => 0,
     };
-    (pooled + SESSIONS_OUTSIDE_POOLS) * PODS_MAX + COMMAND.connections_max().get()
+    (pooled + SESSIONS_OUTSIDE_POOLS) * PODS_MAX
 };
 
 const _: () = assert!(CONNECTIONS_REQUIRED <= SERVER_CONNECTIONS_MAX);
 
-const _: () = assert!(all_names_distinct(&ALL));
+const _: () = assert!(all_names_distinct(&SERVED));
 
-const _: () = assert!(all_checkouts_under(&ALL, crate::shutdown::WAIT_MIN));
+const _: () = assert!(all_checkouts_under(&SERVED, crate::shutdown::WAIT_MIN));
 
 const _: () = assert!(scaffold::outbox::SLOTS_MAX * 2 <= OUTBOX.connections_max().get());
 
@@ -177,7 +149,6 @@ pub(crate) async fn check_capacity(sessions: &database_runtime::Sessions) -> Res
 
 pub(crate) struct Databases {
     pub(crate) public: database_runtime::Database,
-    pub(crate) admin: database_runtime::Database,
     pub(crate) outbox: database_runtime::Database,
     pub(crate) crons: database_runtime::Database,
     pub(crate) sessions: database_runtime::Sessions,
@@ -188,8 +159,6 @@ impl Databases {
     pub(crate) fn build(url: &database_runtime::Url) -> Self {
         let (public, close_public) =
             database_runtime::Database::build(url, ServedPool::Public.options());
-        let (admin, close_admin) =
-            database_runtime::Database::build(url, ServedPool::Admin.options());
         let (outbox, close_outbox) =
             database_runtime::Database::build(url, ServedPool::Outbox.options());
         let (crons, close_crons) =
@@ -197,16 +166,15 @@ impl Databases {
         let (sessions, close_sessions) = database_runtime::Sessions::new(url);
         Self {
             public,
-            admin,
             outbox,
             crons,
             sessions,
-            closers: [close_public, close_admin, close_outbox, close_crons, close_sessions],
+            closers: [close_public, close_outbox, close_crons, close_sessions],
         }
     }
 
     pub(crate) fn close(self) {
-        let Self { public: _, admin: _, outbox: _, crons: _, sessions: _, closers } = self;
+        let Self { public: _, outbox: _, crons: _, sessions: _, closers } = self;
         for closer in closers {
             closer.close();
         }
@@ -234,10 +202,10 @@ mod tests {
             ]),
             Some(12)
         );
-        assert_eq!(crate::databases::connections_total(&crate::databases::SERVED), Some(27));
+        assert_eq!(crate::databases::connections_total(&crate::databases::SERVED), Some(25));
         let overflow = [pool("a", database_runtime::CONNECTIONS_MAX, 1); 65];
         assert_eq!(crate::databases::connections_total(&overflow), None);
-        assert_eq!(crate::databases::CONNECTIONS_REQUIRED, 61);
+        assert_eq!(crate::databases::CONNECTIONS_REQUIRED, 54);
     }
 
     #[test]
@@ -358,11 +326,6 @@ mod tests {
         }
         held.wait().await;
 
-        let began = tokio::time::Instant::now();
-        let admin =
-            database::within(one, databases.admin.write(async |connection| Ok(connection.now())))
-                .await;
-        let admin_took = began.elapsed();
         let rooms: Vec<_> = scaffold::outbox::Outbox::new(scaffold::messages::HANDLERS)
             .unwrap()
             .addresses()
@@ -405,8 +368,6 @@ mod tests {
         }
         assert!(holding.join_next().await.is_none());
 
-        admin.unwrap();
-        assert!(admin_took < crate::databases::ADMIN.wait_max().get(), "{admin_took:?}");
         claimed.unwrap();
         assert!(outbox_took < crate::databases::OUTBOX.wait_max().get(), "{outbox_took:?}");
         slot.unwrap();

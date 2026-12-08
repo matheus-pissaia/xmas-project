@@ -5,8 +5,7 @@ macro_rules! shapes_of_one_value {
 }
 
 shapes_of_one_value!(
-    crate::schema::sql_types::AdminEmailLowerBlindIndex,
-    crate::schema::sql_types::AdminRecoveryCodeBlindIndex,
+    crate::schema::sql_types::UserEmailLowerBlindIndex,
     crate::schema::sql_types::KeyCheckBlindIndex,
     crate::schema::sql_types::NonEmptyBytea,
     crate::schema::sql_types::NonEmptyText,

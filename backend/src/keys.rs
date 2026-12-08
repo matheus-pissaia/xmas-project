@@ -48,12 +48,10 @@ pub(crate) async fn check(
     indexes: &blind_index::Indexes,
 ) -> Result<Checked, KeyCheckError> {
     let checked = async {
-        let (sensitive, regular, totp, admin_log): (
+        let (sensitive, regular): (
             seal::Ciphertext<seal::Sensitive>,
             seal::Ciphertext<seal::Regular>,
-            seal::Ciphertext<seal::Totp>,
-            seal::Ciphertext<seal::AdminLog>,
-        ) = cipher.seal(&(VALUE, VALUE, VALUE, VALUE)).map_err(KeyCheckError::Seal)?;
+        ) = cipher.seal(&(VALUE, VALUE)).map_err(KeyCheckError::Seal)?;
         let tag = blind_index::KeyCheckBlindIndex::generate(indexes);
         let ours = database::types::BlindIndex::from(&tag);
         let recorded = database::within(
@@ -65,10 +63,8 @@ pub(crate) async fn check(
                     return Ok(std::ops::ControlFlow::Continue(recorded));
                 }
 
-                database::queries::key_checks::create(
-                    connection, &sensitive, &regular, &totp, &admin_log, &tag,
-                )
-                .await?;
+                database::queries::key_checks::create(connection, &sensitive, &regular, &tag)
+                    .await?;
 
                 Ok(std::ops::ControlFlow::Break(()))
             }),
@@ -80,8 +76,6 @@ pub(crate) async fn check(
         };
         opens(cipher, &recorded.sensitive)?;
         opens(cipher, &recorded.regular)?;
-        opens(cipher, &recorded.totp)?;
-        opens(cipher, &recorded.admin_log)?;
         if recorded.blind_index != ours {
             return Err(KeyCheckError::OtherBlindIndexKey);
         }
@@ -152,20 +146,14 @@ mod tests {
         for (id, setting) in [
             (seal::KeyId::Sensitive, "CIPHER_KEY_SENSITIVE"),
             (seal::KeyId::Regular, "CIPHER_KEY_REGULAR"),
-            (seal::KeyId::Totp, "CIPHER_KEY_TOTP"),
-            (seal::KeyId::AdminLog, "CIPHER_KEY_ADMIN_LOG"),
         ] {
             let zeros = || key("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
             let sensitive = "U1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1M=";
             let regular = "UlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlI=";
-            let totp = "VFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFQ=";
-            let admin_log = "TExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEw=";
             let key_of = |of: seal::KeyId, text: &str| if of == id { zeros() } else { key(text) };
             let cipher = seal::Cipher::new(seal::Keys {
                 sensitive: key_of(seal::KeyId::Sensitive, sensitive),
                 regular: key_of(seal::KeyId::Regular, regular),
-                totp: key_of(seal::KeyId::Totp, totp),
-                admin_log: key_of(seal::KeyId::AdminLog, admin_log),
             })
             .unwrap();
             let error = crate::keys::check(&database, &cipher, &indexes).await.unwrap_err();

@@ -11,46 +11,13 @@ const EVERY: std::time::Duration = std::time::Duration::from_millis(200);
 
 const CHILD_DATABASE_URL: &str = "CRON_TEST_CHILD_DATABASE_URL";
 
-const SWITCHED_ON: [&str; 27] = [
-    "prune-cron-runs",
-    "purge-archived-samples",
-    "expire-totp-enrolments",
-    "expire-passkey-challenges",
-    "once-a-slot",
-    "two-pods",
-    "outlasts-its-interval",
-    "fails-then-panics",
-    "past-its-budget",
-    "panics-beside-its-poll",
-    "hangs-past-its-timeout",
-    "panics-past-the-catch",
-    "claimed-past-its-timeout",
-    "sees-the-stop",
-    "ignores-the-stop",
-    "would-start",
-    "would-claim",
-    "runs-through-the-drain",
-    "queued-behind-the-prune",
-    "retries",
-    "killed-mid-run",
-    "long-ago",
-    "not-so-long-ago",
-    "switched-off",
-    "left-on",
-    "in-flight",
-    "beside-the-unswitched",
-];
-
-async fn setup()
--> (database::testing::TestDatabase, tokio_postgres::Client, database::testing::Switcher) {
+async fn setup() -> (database::testing::TestDatabase, tokio_postgres::Client) {
     let test_database = database::testing::test_database().await;
     let (client, connection) =
         tokio_postgres::connect(test_database.url(), tokio_postgres::NoTls).await.unwrap();
     tokio::spawn(connection);
     client.batch_execute("SET default_transaction_isolation = 'read committed'").await.unwrap();
-    let switcher = database::testing::Switcher::new(test_database.url()).await.unwrap();
-    switcher.on(&SWITCHED_ON).await.unwrap();
-    (test_database, client, switcher)
+    (test_database, client)
 }
 
 async fn observer(test_database: &database::testing::TestDatabase) -> tokio_postgres::Client {
@@ -318,7 +285,7 @@ static ONCE: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn a_cron_runs_once_a_slot_with_a_row_for_each() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let scheduler = Scheduler::on(&ONCE, test_database.url());
     until_finished(&client, "once-a-slot", 5).await;
     scheduler.stop().await;
@@ -347,7 +314,7 @@ static TWO: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn two_schedulers_on_one_database_run_each_slot_once() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let first = Scheduler::on(&TWO, test_database.url());
     let second = Scheduler::on(&TWO, test_database.url());
     until_finished(&client, "two-pods", 15).await;
@@ -386,7 +353,7 @@ static LONG: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn a_run_that_outlasts_its_interval_skips_the_next_slots_and_never_overlaps() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let first = Scheduler::on(&LONG, test_database.url());
     let second = Scheduler::on(&LONG, test_database.url());
     until_finished(&client, "outlasts-its-interval", 4).await;
@@ -421,7 +388,7 @@ static FAILING: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn a_job_that_returns_an_error_or_panics_is_a_failure_and_the_next_slot_runs() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let scheduler = Scheduler::on(&FAILING, test_database.url());
     until_finished(&client, "fails-then-panics", 3).await;
     scheduler.stop().await;
@@ -474,7 +441,7 @@ static OVER_BUDGET: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn a_job_past_its_transaction_budget_is_a_failure_and_the_next_slot_runs() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let scheduler = Scheduler::on(&OVER_BUDGET, test_database.url());
     until_finished(&client, "past-its-budget", 2).await;
     scheduler.stop().await;
@@ -538,7 +505,7 @@ static BESIDE: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn a_job_that_panics_beside_its_poll_is_a_failure_and_the_scheduler_runs_on() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let scheduler = Scheduler::on(&BESIDE, test_database.url());
     until_finished(&client, "panics-beside-its-poll", 4).await;
     scheduler.stop().await;
@@ -608,7 +575,7 @@ static PAST_THE_CATCH: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn a_cron_s_task_that_fails_ends_the_others_and_fails_the_scheduler() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let mut scheduler = Scheduler::on(&PAST_THE_CATCH, test_database.url());
     let failure = tokio::time::timeout(WAIT_MAX, scheduler.tasks.failure()).await.unwrap();
     scheduler.stop().await;
@@ -634,7 +601,7 @@ static LATE: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn a_claim_answered_past_the_timeout_calls_no_job() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     client.batch_execute("BEGIN; LOCK TABLE cron_runs IN EXCLUSIVE MODE").await.unwrap();
     let scheduler = Scheduler::on(&LATE, test_database.url());
     let observer = observer(&test_database).await;
@@ -661,7 +628,7 @@ async fn a_claim_answered_past_the_timeout_calls_no_job() {
 
 #[tokio::test]
 async fn a_job_past_its_timeout_is_dropped_and_its_run_is_a_failure() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let scheduler = Scheduler::on(&HUNG, test_database.url());
     until_finished(&client, "hangs-past-its-timeout", 2).await;
     scheduler.stop().await;
@@ -729,7 +696,7 @@ static STOPPING: [scaffold::cron::Cron; 3] = [
 
 #[tokio::test]
 async fn at_the_stop_no_run_starts_and_a_job_cut_short_is_interrupted() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let scheduler = Scheduler::on(&STOPPING, test_database.url());
     until_finished(&client, "would-start", 3).await;
     for key in ["sees-the-stop", "ignores-the-stop"] {
@@ -793,7 +760,7 @@ static DRAINING: [scaffold::cron::Cron; 2] = [
 
 #[tokio::test]
 async fn in_the_drain_no_run_starts_and_a_job_that_runs_runs_on() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let mut scheduler = Scheduler::on(&DRAINING, test_database.url());
     until_finished(&client, "would-claim", 3).await;
     until(
@@ -900,7 +867,7 @@ async fn child_whose_job_hangs() {
 
 #[tokio::test]
 async fn a_pod_killed_mid_run_leaves_its_run_open_until_another_closes_it_once_overdue() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let (slots, _watching) = Slots::watch();
     let mut child = tokio::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "child_whose_job_hangs", "--ignored", "--nocapture"])
@@ -967,7 +934,7 @@ static RETRIES: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn a_claim_that_fails_is_tried_again_after_a_pause() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let (slots, _watching) = Slots::watch();
     client
         .batch_execute(
@@ -1027,7 +994,7 @@ static RECENT: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
 
 #[tokio::test]
 async fn prune_cron_runs_deletes_the_runs_that_finished_30_days_ago_and_no_later_one() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let on_day = |day| database_ahead(test_database.url(), time::Duration::days(day));
     let first = Scheduler::start(&OLD, on_day(0));
     until_finished(&client, "long-ago", 2).await;
@@ -1055,8 +1022,7 @@ async fn prune_cron_runs_deletes_the_runs_that_finished_30_days_ago_and_no_later
 
 #[tokio::test]
 async fn prune_cron_runs_closes_the_overdue_run_of_a_key_that_no_cron_claims() {
-    let (test_database, client, switcher) = setup().await;
-    switcher.on(&["removed", "removed-too"]).await.unwrap();
+    let (test_database, client) = setup().await;
     client
         .batch_execute(
             "INSERT INTO cron_runs (key, interval_ms, slot, started_at, deadline)
@@ -1083,7 +1049,7 @@ async fn prune_cron_runs_closes_the_overdue_run_of_a_key_that_no_cron_claims() {
 
 #[tokio::test]
 async fn purge_archived_samples_deletes_the_samples_archived_past_the_age_and_no_other() {
-    let (test_database, client, _switcher) = setup().await;
+    let (test_database, client) = setup().await;
     let cipher = seal::testing::cipher();
     let indexes = blind_index::testing::indexes();
     let at = |days| database_ahead(test_database.url(), time::Duration::days(days));
@@ -1144,122 +1110,4 @@ async fn purge_archived_samples_deletes_the_samples_archived_past_the_age_and_no
     assert_eq!(left, expected);
     let purged = runs(&client, "purge-archived-samples").await;
     assert!(purged.iter().all(success), "{purged:?}");
-}
-
-static SWITCHED_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-static SWITCHED: [scaffold::cron::Cron; 2] = [
-    scaffold::cron::Cron::new(
-        "switched-off",
-        EVERY,
-        std::time::Duration::from_secs(5),
-        database::Budget::of(0),
-        |_, _| {
-            Box::pin(async {
-                SWITCHED_CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                Ok(scaffold::cron::JobEnd::Finished)
-            })
-        },
-    ),
-    scaffold::cron::Cron::new(
-        "left-on",
-        EVERY,
-        std::time::Duration::from_secs(5),
-        database::Budget::of(0),
-        |_, _| Box::pin(async { Ok(scaffold::cron::JobEnd::Finished) }),
-    ),
-];
-
-#[tokio::test]
-async fn a_cron_switched_off_claims_no_slot_and_runs_again_once_switched_on() {
-    let (test_database, client, switcher) = setup().await;
-    switcher.switch("switched-off", false).await.unwrap();
-    let scheduler = Scheduler::on(&SWITCHED, test_database.url());
-    until_finished(&client, "left-on", 4).await;
-
-    assert_eq!(SWITCHED_CALLS.load(std::sync::atomic::Ordering::SeqCst), 0);
-    assert_eq!(runs(&client, "switched-off").await, []);
-    switcher.switch("switched-off", true).await.unwrap();
-    until_finished(&client, "switched-off", 2).await;
-    scheduler.stop().await;
-
-    let runs = runs(&client, "switched-off").await;
-    assert_eq!(SWITCHED_CALLS.load(std::sync::atomic::Ordering::SeqCst), successes(&runs, 1));
-}
-
-static IN_FLIGHT_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-static IN_FLIGHT_RELEASED: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-static IN_FLIGHT: [scaffold::cron::Cron; 1] = [scaffold::cron::Cron::new(
-    "in-flight",
-    EVERY,
-    std::time::Duration::from_secs(5),
-    database::Budget::of(0),
-    |_, _| {
-        Box::pin(async {
-            IN_FLIGHT_CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            while !IN_FLIGHT_RELEASED.load(std::sync::atomic::Ordering::SeqCst) {
-                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-            }
-            Ok(scaffold::cron::JobEnd::Finished)
-        })
-    },
-)];
-
-#[tokio::test]
-async fn a_run_in_flight_as_its_cron_is_switched_off_finishes_and_no_slot_after_runs() {
-    let (test_database, client, switcher) = setup().await;
-    let (slots, _watching) = Slots::watch();
-    let scheduler = Scheduler::on(&IN_FLIGHT, test_database.url());
-    until(&client, "in-flight", |runs| matches!(runs, [run] if run.finished_at.is_none())).await;
-
-    switcher.switch("in-flight", false).await.unwrap();
-    IN_FLIGHT_RELEASED.store(true, std::sync::atomic::Ordering::SeqCst);
-    until_finished(&client, "in-flight", 1).await;
-    slots
-        .until(
-            "in-flight",
-            Seen::Run(database::queries::cron_runs::SlotRun::SwitchedOff.label().to_owned()),
-        )
-        .await;
-    scheduler.stop().await;
-
-    let runs = runs(&client, "in-flight").await;
-    assert!(matches!(&runs[..], [run] if success(run)), "{runs:?}");
-    assert_eq!(IN_FLIGHT_CALLS.load(std::sync::atomic::Ordering::SeqCst), 1);
-}
-
-static UNSWITCHED_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-static UNSWITCHED: [scaffold::cron::Cron; 2] = [
-    scaffold::cron::Cron::new(
-        "never-switched",
-        EVERY,
-        std::time::Duration::from_secs(5),
-        database::Budget::of(0),
-        |_, _| {
-            Box::pin(async {
-                UNSWITCHED_CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                Ok(scaffold::cron::JobEnd::Finished)
-            })
-        },
-    ),
-    scaffold::cron::Cron::new(
-        "beside-the-unswitched",
-        EVERY,
-        std::time::Duration::from_secs(5),
-        database::Budget::of(0),
-        |_, _| Box::pin(async { Ok(scaffold::cron::JobEnd::Finished) }),
-    ),
-];
-
-#[tokio::test]
-async fn a_cron_no_admin_switched_on_never_runs_and_its_claims_write_no_switch() {
-    let (test_database, client, _switcher) = setup().await;
-    let scheduler = Scheduler::on(&UNSWITCHED, test_database.url());
-    until_finished(&client, "beside-the-unswitched", 4).await;
-    scheduler.stop().await;
-
-    assert_eq!(UNSWITCHED_CALLS.load(std::sync::atomic::Ordering::SeqCst), 0);
-    assert_eq!(runs(&client, "never-switched").await, []);
-    let rows = client.query("SELECT FROM crons WHERE key = 'never-switched'", &[]).await.unwrap();
-    assert_eq!(rows.len(), 0);
 }

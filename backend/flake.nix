@@ -43,7 +43,6 @@
           cargoFiles = pkgs.lib.fileset.unions [
             (craneLib.fileset.cargoTomlAndLock ./.)
             (craneLib.fileset.rust ./.)
-            ./proto
             ./.env
             ./migrations
           ];
@@ -73,7 +72,6 @@
           buildTools = [
             toolchain
             pkgs.coreutils
-            pkgs.protobuf
             pkgs.stdenv.cc
           ];
 
@@ -106,7 +104,6 @@
             inherit version src;
             strictDeps = true;
             cargoExtraArgs = "--locked --workspace";
-            nativeBuildInputs = [ pkgs.protobuf ];
             nativeCheckInputs = [ pkgs.cargo-nextest ];
           };
 
@@ -168,8 +165,6 @@
                 "RUST_LOG=info"
                 "DRAIN_SECONDS=4"
                 "MIGRATE_WAIT_SECONDS=60"
-                "ADMIN_HASHER_SLOTS=2"
-                "ADMIN_ERROR_FLOOR_MILLIS=1000"
                 "TRUSTED_PROXIES=none"
               ];
               User = "65532:65532";
@@ -212,11 +207,8 @@
             "features"
             "handlers"
             "keytext"
-            "password"
             "seal"
             "stop"
-            "totp"
-            "webauthn"
           ];
 
           clippyGated = command: ''
@@ -288,25 +280,6 @@
               }
               ''
                 find "$src" -name '*.nix' -exec nixfmt --check {} +
-                touch "$out"
-              '';
-
-          fmtProto =
-            pkgs.runCommand "scaffold-fmt-proto"
-              {
-                nativeBuildInputs = [ pkgs.buf ];
-                src = pkgs.lib.fileset.toSource {
-                  root = ./.;
-                  fileset = pkgs.lib.fileset.unions [
-                    ./buf.yaml
-                    ./proto
-                  ];
-                };
-              }
-              ''
-                cd "$src"
-                export BUF_CACHE_DIR="$NIX_BUILD_TOP/buf"
-                buf format --diff --exit-code
                 touch "$out"
               '';
 
@@ -807,7 +780,6 @@
                 clippy
                 fmtRust
                 fmtNix
-                fmtProto
                 migrations
                 ;
               lineWidth = lineWidthCheck;
@@ -839,7 +811,6 @@
               dev
               pkgs.cargo-nextest
               pkgs.diesel-cli
-              pkgs.grpcurl
               postgres.postgresql
             ];
 
