@@ -63,7 +63,7 @@ in
     buf format "''${proto[@]}"
 
     declare -a tracked_files
-    existing_files tracked_files ':(exclude)fuzz/corpus'
+    existing_files tracked_files
     line-width "''${tracked_files[@]}"
   '';
 }

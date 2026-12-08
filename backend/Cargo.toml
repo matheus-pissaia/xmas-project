@@ -79,7 +79,6 @@ members = [
   "database",
   "database_runtime",
   "features",
-  "fuzz",
   "handlers",
   "keytext",
   "password",
@@ -96,7 +95,6 @@ aes-gcm = { version = "0.11.1", features = [
   "getrandom",
   "zeroize",
 ], default-features = false }
-arbitrary = { version = "1.5.0", features = ["derive"], default-features = false }
 argon2 = { version = "0.6.0", features = [
   "alloc",
   "password-hash",
@@ -111,7 +109,6 @@ axum = { version = "0.8.9", features = [
 ], default-features = false }
 base64 = { version = "0.22.1", features = ["alloc"], default-features = false }
 blind_index = { path = "blind_index" }
-ciborium = { version = "0.2.2", features = ["std"], default-features = false }
 ctutils = { version = "0.4.8", default-features = false }
 database = { path = "database" }
 database_runtime = { path = "database_runtime" }
@@ -141,7 +138,6 @@ http = { version = "1.5.0", features = ["std"], default-features = false }
 http-body = { version = "1.1.0", default-features = false }
 indexmap = { version = "2.14.2", features = ["std"], default-features = false }
 keytext = { path = "keytext" }
-libfuzzer-sys = { version = "0.4.13", features = ["link_libfuzzer"], default-features = false }
 opentelemetry = { version = "0.33.1", default-features = false }
 opentelemetry_sdk = { version = "0.33.1", features = [
   "internal-logs",

@@ -12,7 +12,6 @@ deny = [
     "blind_index",
     "database",
     "features",
-    "fuzz",
     "handlers",
     "scaffold",
   ], reason = "telemetry and stop depend on no crate of the workspace" },
@@ -23,14 +22,12 @@ deny = [
   { crate = "password", wrappers = [
     "database",
     "features",
-    "fuzz",
     "handlers",
     "scaffold",
   ], reason = "telemetry and stop depend on no crate of the workspace" },
   { crate = "seal", wrappers = [
     "database",
     "features",
-    "fuzz",
     "handlers",
     "scaffold",
     "seal",
@@ -38,7 +35,6 @@ deny = [
   { crate = "database", wrappers = [
     "database",
     "features",
-    "fuzz",
     "handlers",
     "scaffold",
   ], reason = "telemetry and stop depend on no crate of the workspace" },
@@ -50,7 +46,6 @@ deny = [
   { crate = "totp", wrappers = [
     "database",
     "features",
-    "fuzz",
     "handlers",
     "scaffold",
     "totp",
@@ -58,26 +53,23 @@ deny = [
   { crate = "webauthn", wrappers = [
     "database",
     "features",
-    "fuzz",
     "handlers",
     "scaffold",
     "webauthn",
   ], reason = "telemetry and stop depend on no crate of the workspace" },
   { crate = "telemetry", wrappers = [
-    "fuzz",
     "handlers",
     "scaffold",
-  ], reason = "only handlers, scaffold and the fuzz targets reach telemetry" },
+  ], reason = "only handlers, scaffold reach telemetry" },
   { crate = "stop", wrappers = [
     "features",
     "handlers",
     "scaffold",
   ], reason = "telemetry depends on no crate of the workspace" },
   { crate = "features", wrappers = [
-    "fuzz",
     "handlers",
     "scaffold",
-  ], reason = "only handlers, scaffold and the fuzz targets reach features" },
+  ], reason = "only handlers, scaffold reach features" },
   { crate = "handlers", wrappers = [
     "scaffold",
   ], reason = "only scaffold wires handlers to a listener" },

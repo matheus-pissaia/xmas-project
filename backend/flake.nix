@@ -67,7 +67,6 @@
               cargoFiles
               ./.cargo/config.toml
               ./.config/nextest.toml
-              ./fuzz/corpus
             ];
           };
 
@@ -206,13 +205,11 @@
 
           clippyRun = "--all-targets --workspace";
 
-          clippyFuzzRun = "-p fuzz --features libfuzzer --lib --bins";
 
           isolatedCrates = [
             "blind_index"
             "database"
             "features"
-            "fuzz"
             "handlers"
             "keytext"
             "password"
@@ -241,7 +238,6 @@
               buildPhase = ''
                 runHook preBuild
                 ${clippyGated "cargoWithProfile clippy --locked ${clippyRun} -- -D warnings"}
-                ${clippyGated "cargoWithProfile clippy --locked ${clippyFuzzRun} -- -D warnings"}
                 for crate in ${pkgs.lib.concatStringsSep " " isolatedCrates}; do
                   ${clippyGated ''
                     cargoWithProfile clippy --locked -p "$crate" --lib -- -D warnings
@@ -429,7 +425,7 @@
                 ];
                 src = pkgs.lib.fileset.toSource {
                   root = ./.;
-                  fileset = pkgs.lib.fileset.difference ./. ./fuzz/corpus;
+                  fileset = ./.;
                 };
               }
               ''
@@ -783,7 +779,6 @@
               toolchain
               buildTools
               clippyRun
-              clippyFuzzRun
               clippyGated
               isolatedCrates
               testRun

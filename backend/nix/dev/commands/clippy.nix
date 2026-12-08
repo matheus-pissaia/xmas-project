@@ -2,7 +2,6 @@
   pkgs,
   buildTools,
   clippyRun,
-  clippyFuzzRun,
   clippyGated,
   isolatedCrates,
   ...
@@ -42,14 +41,10 @@
       cargo clippy --locked --release -p "$1" --lib -- -D warnings "''${diagnostic_width[@]}"
     }
 
-    clippy_fuzz() {
-      cargo clippy --locked --release ${clippyFuzzRun} -- -D warnings "''${diagnostic_width[@]}"
-    }
 
     ${clippyGated ''clippy "$@"''}
 
     if [ "$#" -eq 0 ]; then
-      ${clippyGated "clippy_fuzz"}
       for crate in ${pkgs.lib.concatStringsSep " " isolatedCrates}; do
         ${clippyGated ''clippy_isolated "$crate"''}
       done

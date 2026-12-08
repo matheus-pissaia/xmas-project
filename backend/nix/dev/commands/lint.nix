@@ -23,7 +23,7 @@ let
   unscanned = {
     extensions = [ "lock" ];
     names = [ ".gitkeep" ];
-    directories = [ "fuzz/corpus" ];
+    directories = [ ];
   };
   patterns =
     types:

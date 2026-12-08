@@ -3,7 +3,6 @@
   toolchain,
   buildTools,
   clippyRun,
-  clippyFuzzRun,
   clippyGated,
   isolatedCrates,
   testRun,
@@ -33,7 +32,6 @@ let
         toolchain
         buildTools
         clippyRun
-        clippyFuzzRun
         clippyGated
         isolatedCrates
         testRun

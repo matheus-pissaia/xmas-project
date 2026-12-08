@@ -7,5 +7,3 @@
 /.env.override
 /.postgres
 /migrations/.diesel_lock
-/fuzz/artifacts
-/fuzz/coverage

@@ -4,7 +4,6 @@ profile = "mutants"
 
 test_workspace = true
 
-exclude_globs = ["fuzz/**"]
 
 minimum_test_timeout = 300
 
