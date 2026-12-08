@@ -1,0 +1,29 @@
+id: must-use-feature-outcomes
+language: rust
+severity: error
+message: >-
+  Mark every feature outcome enum `#[must_use]` so a caller can't ignore a refusal or other
+  branch with `feature(...).await?;`.
+note: |
+  A feature reports expected outcomes as `Ok(Outcome::...)` rather than `Err(...)`. Without
+  `#[must_use]`, ignoring the `Ok` value compiles quietly.
+  Checked: every `pub enum` under features/src whose name ends in `Outcome` has a `#[must_use]`
+  attribute.
+files:
+  - features/src/**
+rule:
+  kind: enum_item
+  all:
+    - has:
+        kind: visibility_modifier
+        regex: ^pub$
+    - has:
+        field: name
+        regex: Outcome$
+    - not:
+        follows:
+          kind: attribute_item
+          regex: '^#\[must_use\b'
+          stopBy:
+            not:
+              kind: attribute_item

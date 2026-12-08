@@ -1,0 +1,31 @@
+id: no-discarded-results
+language: rust
+severity: error
+message: >-
+  Do not throw a value away with `let _`. Handle the error, return it, or log it, saying why it
+  is safe to carry on.
+note: |
+  A guard that must live until a point (a lock, a permit) is bound to a name
+  and passed to `drop` there. A value that is safe to throw away is passed to
+  `drop` where it is made.
+ignores:
+  - tests/**
+  - "*/tests/**"
+  - src/doctests/**
+  - "*/src/doctests/**"
+rule:
+  kind: let_declaration
+  any:
+    - pattern: "let _ = $VALUE;"
+    - pattern: "let _: $TYPE = $VALUE;"
+    - has:
+        field: pattern
+        kind: identifier
+        regex: ^_
+  not:
+    inside:
+      kind: mod_item
+      follows:
+        kind: attribute_item
+        regex: ^#\[cfg\(test\)\]$
+      stopBy: end

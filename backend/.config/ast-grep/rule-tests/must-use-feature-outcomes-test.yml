@@ -1,0 +1,26 @@
+id: must-use-feature-outcomes
+valid:
+  - |
+      #[must_use]
+      pub enum FindOutcome { Found, NotFound }
+  - |
+      #[derive(Debug, PartialEq)]
+      #[must_use]
+      pub enum FindOutcome { Found, NotFound }
+  - |
+      #[must_use = "handle the outcome"]
+      #[derive(Debug)]
+      pub enum FindOutcome { Found, NotFound }
+  - "pub(crate) enum InternalOutcome { A, B }"
+  - "enum PrivateOutcome { A, B }"
+  - "pub enum Error { Database }"
+  - "pub enum Offered { Nothing }"
+invalid:
+  - "pub enum FindOutcome { Found, NotFound }"
+  - |
+      #[derive(Debug, PartialEq)]
+      pub enum CreateOutcome<S = Sample> { Created(S), Taken }
+  - |
+      #[must_use]
+      pub enum FirstOutcome { A }
+      pub enum SecondOutcome { B }

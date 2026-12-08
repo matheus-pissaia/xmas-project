@@ -1,0 +1,136 @@
+id: no-option-or-bool-outcomes
+snapshots:
+  "impl Samples { pub async fn get() -> Result<Option<Sample>, Error> {} }":
+    labels:
+    - source: pub async fn get() -> Result<Option<Sample>, Error> {}
+      style: primary
+      start: 15
+      end: 69
+    - source: pub
+      style: secondary
+      start: 15
+      end: 18
+    - source: Result<Option<Sample>, Error>
+      style: secondary
+      start: 37
+      end: 66
+  "pub async fn get() -> Result<\n    Option<Sample>,\n    Error,\n> {}\n":
+    labels:
+    - source: |-
+        pub async fn get() -> Result<
+            Option<Sample>,
+            Error,
+        > {}
+      style: primary
+      start: 0
+      end: 65
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: |-
+        Result<
+            Option<Sample>,
+            Error,
+        >
+      style: secondary
+      start: 22
+      end: 62
+  "pub async fn get() -> Result<Option<Sample>, Error> {}":
+    labels:
+    - source: pub async fn get() -> Result<Option<Sample>, Error> {}
+      style: primary
+      start: 0
+      end: 54
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: Result<Option<Sample>, Error>
+      style: secondary
+      start: 22
+      end: 51
+  "pub async fn sign_out() -> Result<bool, Error> {}":
+    labels:
+    - source: pub async fn sign_out() -> Result<bool, Error> {}
+      style: primary
+      start: 0
+      end: 49
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: Result<bool, Error>
+      style: secondary
+      start: 27
+      end: 46
+  "pub fn get() -> ::std::result::Result<Option<Sample>, Error> {}":
+    labels:
+    - source: pub fn get() -> ::std::result::Result<Option<Sample>, Error> {}
+      style: primary
+      start: 0
+      end: 63
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "::std::result::Result<Option<Sample>, Error>"
+      style: secondary
+      start: 16
+      end: 60
+  "pub fn get() -> Result<core::option::Option<Sample>, Error> {}":
+    labels:
+    - source: pub fn get() -> Result<core::option::Option<Sample>, Error> {}
+      style: primary
+      start: 0
+      end: 62
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: Result<core::option::Option<Sample>, Error>
+      style: secondary
+      start: 16
+      end: 59
+  "pub fn get() -> Result<std::option::Option<Sample>, Error> {}":
+    labels:
+    - source: pub fn get() -> Result<std::option::Option<Sample>, Error> {}
+      style: primary
+      start: 0
+      end: 61
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: Result<std::option::Option<Sample>, Error>
+      style: secondary
+      start: 16
+      end: 58
+  "pub fn get() -> core::result::Result<bool, Error> {}":
+    labels:
+    - source: pub fn get() -> core::result::Result<bool, Error> {}
+      style: primary
+      start: 0
+      end: 52
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: core::result::Result<bool, Error>
+      style: secondary
+      start: 16
+      end: 49
+  "pub fn get() -> std::result::Result<Option<Sample>, Error> {}":
+    labels:
+    - source: pub fn get() -> std::result::Result<Option<Sample>, Error> {}
+      style: primary
+      start: 0
+      end: 61
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: std::result::Result<Option<Sample>, Error>
+      style: secondary
+      start: 16
+      end: 58

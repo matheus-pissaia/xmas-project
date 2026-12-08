@@ -1,0 +1,330 @@
+id: no-outside-calls-in-database
+snapshots:
+  "#[allow(clippy::default, reason = \"x\")] fn f() {}":
+    labels:
+    - source: allow(clippy::default, reason = "x")
+      style: primary
+      start: 2
+      end: 38
+    - source: allow
+      style: secondary
+      start: 2
+      end: 7
+    - source: (clippy::default, reason = "x")
+      style: secondary
+      start: 7
+      end: 38
+  "#[expect(clippy::style, reason = \"x\")] fn f() {}":
+    labels:
+    - source: expect(clippy::style, reason = "x")
+      style: primary
+      start: 2
+      end: 37
+    - source: expect
+      style: secondary
+      start: 2
+      end: 8
+    - source: (clippy::style, reason = "x")
+      style: secondary
+      start: 8
+      end: 37
+  "async fn test_db() { database_runtime::testing::test_database().await; }":
+    labels:
+    - source: database_runtime::testing
+      style: primary
+      start: 21
+      end: 46
+    - source: database_runtime
+      style: secondary
+      start: 21
+      end: 37
+    - source: testing
+      style: secondary
+      start: 39
+      end: 46
+  "fn calls() { tokio::net::TcpStream::connect(\"127.0.0.1:1\"); }":
+    labels:
+    - source: tokio
+      style: primary
+      start: 13
+      end: 18
+    - source: tokio::net
+      style: secondary
+      start: 13
+      end: 23
+  "fn calls() { tokio_postgres::connect(\"postgres://localhost\", tokio_postgres::NoTls); }":
+    labels:
+    - source: tokio_postgres
+      style: primary
+      start: 13
+      end: 27
+    - source: tokio_postgres::connect
+      style: secondary
+      start: 13
+      end: 36
+  "fn db(_: &database_runtime::Database) {}":
+    labels:
+    - source: database_runtime::Database
+      style: primary
+      start: 10
+      end: 36
+    - source: database_runtime
+      style: secondary
+      start: 10
+      end: 26
+    - source: Database
+      style: secondary
+      start: 28
+      end: 36
+  "fn ended(_: database_runtime::listen::Ended) {}":
+    labels:
+    - source: database_runtime::listen::Ended
+      style: primary
+      start: 12
+      end: 43
+    - source: database_runtime
+      style: secondary
+      start: 12
+      end: 28
+    - source: listen
+      style: secondary
+      start: 30
+      end: 36
+    - source: database_runtime::listen
+      style: secondary
+      start: 12
+      end: 36
+    - source: Ended
+      style: secondary
+      start: 38
+      end: 43
+  "fn held(_: database_runtime::lock::Held) {}":
+    labels:
+    - source: database_runtime::lock
+      style: primary
+      start: 11
+      end: 33
+    - source: database_runtime
+      style: secondary
+      start: 11
+      end: 27
+    - source: lock
+      style: secondary
+      start: 29
+      end: 33
+  "fn listen(_: database_runtime::listen::Listener) {}":
+    labels:
+    - source: database_runtime::listen::Listener
+      style: primary
+      start: 13
+      end: 47
+    - source: database_runtime
+      style: secondary
+      start: 13
+      end: 29
+    - source: listen
+      style: secondary
+      start: 31
+      end: 37
+    - source: database_runtime::listen
+      style: secondary
+      start: 13
+      end: 37
+    - source: Listener
+      style: secondary
+      start: 39
+      end: 47
+  "fn lock(_: database_runtime::lock::Lock) {}":
+    labels:
+    - source: database_runtime::lock
+      style: primary
+      start: 11
+      end: 33
+    - source: database_runtime
+      style: secondary
+      start: 11
+      end: 27
+    - source: lock
+      style: secondary
+      start: 29
+      end: 33
+  "fn pipe() { let _ = std::io::pipe(); }":
+    labels:
+    - source: std::io::pipe
+      style: primary
+      start: 20
+      end: 33
+    - source: std
+      style: secondary
+      start: 20
+      end: 23
+    - source: io
+      style: secondary
+      start: 25
+      end: 27
+    - source: std::io
+      style: secondary
+      start: 20
+      end: 27
+    - source: pipe
+      style: secondary
+      start: 29
+      end: 33
+  "fn reads() { std::fs::read(\"/etc/hosts\"); }":
+    labels:
+    - source: std::fs
+      style: primary
+      start: 13
+      end: 20
+    - source: std
+      style: secondary
+      start: 13
+      end: 16
+    - source: fs
+      style: secondary
+      start: 18
+      end: 20
+  "fn runs() { std::process::Command::new(\"curl\").status(); }":
+    labels:
+    - source: std::process
+      style: primary
+      start: 12
+      end: 24
+    - source: std
+      style: secondary
+      start: 12
+      end: 15
+    - source: process
+      style: secondary
+      start: 17
+      end: 24
+  "macro_rules! m { ($m:ident) => { std::$m::Command::new(\"curl\") }; } fn f() { m!(process); }":
+    labels:
+    - source: $m
+      style: primary
+      start: 38
+      end: 40
+    - source: "{ std::$m::Command::new(\"curl\") }"
+      style: secondary
+      start: 31
+      end: 64
+    - source: "::"
+      style: secondary
+      start: 36
+      end: 38
+  "macro_rules! m { () => { #[allow(clippy::style)] fn f() {} }; } m!();":
+    labels:
+    - source: "[allow(clippy::style)]"
+      style: primary
+      start: 26
+      end: 48
+    - source: '#'
+      style: secondary
+      start: 25
+      end: 26
+    - source: allow
+      style: secondary
+      start: 27
+      end: 32
+    - source: (clippy::style)
+      style: secondary
+      start: 32
+      end: 47
+  "macro_rules! m { () => { database_runtime::Database::build(u, c, w) }; }":
+    labels:
+    - source: Database
+      style: primary
+      start: 43
+      end: 51
+    - source: "{ database_runtime::Database::build(u, c, w) }"
+      style: secondary
+      start: 23
+      end: 69
+    - source: "{ database_runtime::Database::build(u, c, w) }"
+      style: secondary
+      start: 23
+      end: 69
+    - source: database_runtime
+      style: secondary
+      start: 25
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "macro_rules! m { () => { database_runtime::listen::Listener::next(l) }; }":
+    labels:
+    - source: Listener
+      style: primary
+      start: 51
+      end: 59
+    - source: "{ database_runtime::listen::Listener::next(l) }"
+      style: secondary
+      start: 23
+      end: 70
+    - source: "{ database_runtime::listen::Listener::next(l) }"
+      style: secondary
+      start: 23
+      end: 70
+    - source: database_runtime
+      style: secondary
+      start: 25
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+    - source: listen
+      style: secondary
+      start: 43
+      end: 49
+    - source: "::"
+      style: secondary
+      start: 49
+      end: 51
+  "macro_rules! m { () => { database_runtime::testing::test_database() }; }":
+    labels:
+    - source: testing
+      style: primary
+      start: 43
+      end: 50
+    - source: "{ database_runtime::testing::test_database() }"
+      style: secondary
+      start: 23
+      end: 69
+    - source: "{ database_runtime::testing::test_database() }"
+      style: secondary
+      start: 23
+      end: 69
+    - source: database_runtime
+      style: secondary
+      start: 25
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "mod inner { fn calls() { tokio::net::TcpStream::connect(\"127.0.0.1:1\"); } } mod tokio {}":
+    labels:
+    - source: tokio
+      style: primary
+      start: 25
+      end: 30
+    - source: tokio::net
+      style: secondary
+      start: 25
+      end: 35
+  "pub use database_runtime::testing;":
+    labels:
+    - source: database_runtime::testing
+      style: primary
+      start: 8
+      end: 33
+    - source: database_runtime
+      style: secondary
+      start: 8
+      end: 24
+    - source: testing
+      style: secondary
+      start: 26
+      end: 33

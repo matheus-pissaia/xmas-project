@@ -1,0 +1,50 @@
+id: no-discarded-results
+snapshots:
+  "#[cfg(unix)]\nmod unix {\n    fn held() { let _ = send(); }\n}\n":
+    labels:
+    - source: let _ = send();
+      style: primary
+      start: 40
+      end: 55
+  let _ = reply.send(1);:
+    labels:
+    - source: let _ = reply.send(1);
+      style: primary
+      start: 0
+      end: 22
+  "let _: Result<(), ()> = reply.send(1);":
+    labels:
+    - source: "let _: Result<(), ()> = reply.send(1);"
+      style: primary
+      start: 0
+      end: 38
+  let _caller_gone = reply.send(1);:
+    labels:
+    - source: let _caller_gone = reply.send(1);
+      style: primary
+      start: 0
+      end: 33
+    - source: _caller_gone
+      style: secondary
+      start: 4
+      end: 16
+  let _task_gone = failures.send(failure);:
+    labels:
+    - source: let _task_gone = failures.send(failure);
+      style: primary
+      start: 0
+      end: 40
+    - source: _task_gone
+      style: secondary
+      start: 4
+      end: 14
+  "mod tests {\n    fn held() {\n        let _guard = lock();\n    }\n}\n":
+    labels:
+    - source: let _guard = lock();
+      style: primary
+      start: 36
+      end: 56
+    - source: _guard
+      style: secondary
+      start: 40
+      end: 46

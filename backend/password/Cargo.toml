@@ -1,0 +1,14 @@
+[package]
+name = "password"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+argon2 = { workspace = true }
+ctutils = { workspace = true }
+getrandom = { workspace = true }
+zeroize = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,201 @@
+id: no-outside-calls
+valid:
+  - 'async fn read(database: &database::Pool) -> Result<(), tonic::Status> { Ok(()) }'
+  - |
+      async fn notify(c: &mut database::WriteConnection<'_>) {
+          database::listen::notify(c, database::listen::Channel::Watch, "a").await;
+      }
+  - fn waits() -> std::time::Duration { std::time::Duration::from_secs(1) }
+  - 'fn peer(address: std::net::SocketAddr) -> std::net::IpAddr { address.ip() }'
+  - 'fn parsed(text: &str) -> Result<std::net::IpAddr, std::net::AddrParseError> { text.parse() }'
+  - fn first() -> std::net::IpAddr { std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST) }
+  - 'fn cursor() -> std::io::Cursor<Vec<u8>> { std::io::Cursor::new(Vec::new()) }'
+  - fn routed() -> axum::Router { axum::Router::new() }
+  - 'fn layer<S: tower::Service<R>, R>(_: S) {}'
+  - fn meter() { telemetry::meter(); }
+  - fn listed() { features::samples::list(); }
+  - fn routed() { crate::grpc::whole::request(); }
+  - fn sized() { assert!(size_of::<u64>() == 8); }
+  - fn bounded() { assert!(u32::MAX > 0); }
+  - fn widest() -> u64 { u64::MAX }
+  - fn spawned() { tokio::select! { () = tokio::time::sleep(std::time::Duration::ZERO) => {} } }
+  - fn joined() { tokio::join!(write(), std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)); }
+  - fn local() { samples::Samples::new(); } mod samples;
+  - fn status() -> Self { Self::new() }
+  - 'fn generic<Q: kept::Kept>() {} mod kept;'
+  - use prost::Message as _;
+  - 'macro_rules! parse { ($f:ident) => { $crate::parse::parse_field($f) }; } pub(crate) use parse;'
+  - 'include!(concat!(env!("OUT_DIR"), "/whole.rs"));'
+  - fn raw() { let r#type = 1; }
+  - '#[derive(serde::Serialize)] struct Sample { id: uuid::Uuid }'
+  - '#[expect(clippy::as_conversions, reason = "widens")] fn widened() {}'
+  - '#[cfg_attr(test, derive(Debug))] struct Entry;'
+  - |
+      #[cfg(test)]
+      mod tests {
+          async fn calls() { tokio::net::TcpStream::connect("127.0.0.1:1").await; }
+      }
+  - |
+      #[cfg(test)]
+      #[expect(clippy::unwrap_used, reason = "test")]
+      mod tests {
+          async fn calls() { tokio::net::TcpStream::connect("127.0.0.1:1").await; }
+      }
+  - |
+      #[expect(clippy::unwrap_used, reason = "test")]
+      #[cfg(test)]
+      mod tests {
+          async fn calls() { tokio::net::TcpStream::connect("127.0.0.1:1").await; }
+      }
+  - |
+      #[cfg(test)]
+      mod tests {
+          struct Fake;
+          impl features::cron::Schedule for Fake {}
+      }
+invalid:
+  - async fn calls() { reqwest::get("https://example.com").await; }
+  - 'struct AppState { http: reqwest::Client }'
+  - fn calls() { tokio::spawn(async { hyper::client::conn::http1::handshake(io).await }); }
+  - fn joined() { tokio::try_join!(write(), reqwest::get("https://example.com")); }
+  - async fn calls() { tokio::net::TcpStream::connect("127.0.0.1:1").await; }
+  - async fn binds() { tokio::net::TcpListener::bind("0.0.0.0:0").await; }
+  - 'async fn serve(listener: tokio::net::TcpListener) {}'
+  - 'struct Held { stream: tokio::net::TcpStream }'
+  - async fn sends() { tokio::net::UdpSocket::bind("0.0.0.0:0").await; }
+  - async fn looks_up() { tokio::net::lookup_host("example.com:443").await; }
+  - async fn unix() { tokio::net::UnixStream::connect("/run/socket").await; }
+  - async fn qualified() { <tokio::net::TcpStream>::connect("127.0.0.1:1").await; }
+  - async fn alias() { type S = tokio::net::TcpStream; S::connect("127.0.0.1:1").await; }
+  - async fn sig() { tokio::signal::ctrl_c().await; }
+  - 'trait Hack { fn go(); } impl Hack for tokio::net::TcpStream { fn go() {} }'
+  - fn calls() { std::net::TcpStream::connect("127.0.0.1:1"); }
+  - fn sends() { std::net::UdpSocket::bind("0.0.0.0:0"); }
+  - fn resolves() { std::net::ToSocketAddrs::to_socket_addrs(&("example.com", 443)); }
+  - fn unix() { std::os::unix::net::UnixStream::connect("/run/socket"); }
+  - fn runs() { std::process::Command::new("curl").status(); }
+  - async fn runs() { tokio::process::Command::new("curl").status().await; }
+  - fn reads() { std::fs::read("/etc/hosts"); }
+  - async fn reads() { tokio::fs::read("/etc/hosts").await; }
+  - fn stats() { std::path::Path::new("/etc/hosts").metadata(); }
+  - fn dir() { std::env::current_dir(); }
+  - async fn dials() { tonic::transport::Channel::from_static("http://a").connect().await; }
+  - async fn dials() { tonic::transport::Endpoint::from_static("http://example.com"); }
+  - fn server() -> tonic::transport::Server { tonic::transport::Server::builder() }
+  - 'fn incoming(l: L) { tonic::transport::server::TcpIncoming::from(l); }'
+  - fn binds() { tonic::transport::server::TcpIncoming::bind("0.0.0.0:0"); }
+  - fn grpc() -> tonic::client::Grpc<Channel> { todo!() }
+  - fn exports() { telemetry::init(settings); }
+  - 'fn holds(_: telemetry::Telemetry) {}'
+  - fn reads_stdin() { std::io::stdin(); }
+  - fn writes_stdout() { std::io::stdout(); }
+  - fn writes_stderr() { std::io::stderr(); }
+  - fn opens_pipe() { let _ = std::io::pipe(); }
+  - 'async fn serves(l: L, r: axum::Router) { axum::serve(l, r).await; }'
+  - 'fn db(_: &database_runtime::Database) {}'
+  - 'fn lock(_: database_runtime::lock::Lock) {}'
+  - 'fn listen(_: database_runtime::listen::Listener) {}'
+  - async fn test_db() { database::testing::test_database().await; }
+  - 'struct Fake; impl features::cron::Schedule for Fake {}'
+  - 'struct Fake; impl Schedule for Fake {}'
+  - fn helper() { scaffold::outbox::run(); }
+  - fn helper() { super::commands::admin_create(s); }
+  - fn helper() { super::super::environment::Settings::read(); }
+  - fn calls() { ::reqwest::get("https://example.com"); }
+  - fn runs() { ::std::process::Command::new("curl").status(); }
+  - extern crate reqwest;
+  - extern crate std as s;
+  - pub use reqwest;
+  - pub(crate) use reqwest;
+  - pub(crate) use std;
+  - 'macro_rules! std { () => {}; } pub(crate) use std;'
+  - pub use scaffold;
+  - pub use std::net;
+  - pub use tokio::net;
+  - pub use tonic::transport;
+  - 'pub use std::{process};'
+  - 'pub use std::net::{TcpStream};'
+  - 'pub use reqwest::{Client};'
+  - fn calls() { r#reqwest::get("https://example.com"); }
+  - fn runs() { std::r#process::Command::new("curl"); }
+  - |
+      fn runs() {
+          std
+              ::process::Command::new("curl");
+      }
+  - '#[path = "../commands.rs"] mod sneaky;'
+  - '#[cfg_attr(all(), path = "../commands.rs")] mod sneaky;'
+  - '#[cfg_attr(all(), cfg_attr(all(), path = "../commands.rs"))] mod sneaky;'
+  - 'include!("../commands.rs");'
+  - 'std::include!("../commands.rs");'
+  - '#[allow(clippy::disallowed_methods, reason = "x")] fn f() {}'
+  - '#[expect(clippy::disallowed_types, reason = "x")] fn f() {}'
+  - '#[cfg_attr(all(), allow(clippy::disallowed_methods))] fn f() {}'
+  - '#![allow(clippy::disallowed_methods)]'
+  - '#[allow(clippy::all, reason = "x")] fn f() {}'
+  - '#[allow(clippy::style, reason = "x")] fn f() {}'
+  - '#[expect(clippy::style, reason = "x")] fn f() {}'
+  - '#[allow(clippy::default, reason = "x")] fn f() {}'
+  - '#[expect(clippy::default, reason = "x")] fn f() {}'
+  - '#[cfg_attr(all(), allow(clippy::style))] fn f() {}'
+  - '#[allow(warnings)] fn f() {}'
+  - 'macro_rules! p { () => { #[path = "../commands.rs"] mod sneaky; }; } p!();'
+  - 'macro_rules! p { () => { #[cfg_attr(all(), path = "../commands.rs")] mod sneaky; }; } p!();'
+  - 'macro_rules! a { () => { #[allow(clippy::disallowed_methods)] fn f() {} }; } a!();'
+  - 'macro_rules! a { () => { #![allow(clippy::style)] }; } a!();'
+  - 'macro_rules! s { () => { struct Fake; impl features::cron::Schedule for Fake {} }; } s!();'
+  - 'macro_rules! m { ($m:ident) => { std::$m::Command::new("curl") }; } fn f() { m!(process); }'
+  - 'macro_rules! m { ($c:ident) => { $c::get("https://example.com") }; } fn f() { m!(reqwest); }'
+  - 'macro_rules! m { ($t:path) => { impl $t for Fake {} }; } m!(features::cron::Schedule);'
+  - 'fn m() { macro_rules! k { ($t:tt) => { $t }; } k!({ use std::process::Command; }); }'
+  - 'fn m() { tokio::join!(write(), reqwest::{get}); }'
+  - 'fn m() { tokio::join!(write(), std::{process::Command}); }'
+  - 'fn m() { tokio::join!(write(), extern crate reqwest); }'
+  - 'fn m() { tokio::join!(write(), include!("../commands.rs")); }'
+  - fn joined() { tokio::join!(write(), tokio::net::TcpStream::connect("127.0.0.1:1")); }
+  - fn joined() { tokio::join!(write(), tokio::net::TcpListener::bind("0.0.0.0:0")); }
+  - fn joined() { tokio::join!(write(), tokio::signal::ctrl_c()); }
+  - fn joined() { tokio::join!(write(), std::net::TcpStream::connect("127.0.0.1:1")); }
+  - fn joined() { tokio::join!(write(), tokio::process::Command::new("curl").status()); }
+  - fn joined() { tokio::join!(write(), std::path::Path::new("/etc/hosts").metadata()); }
+  - fn joined() { tokio::join!(write(), std::env::current_dir()); }
+  - fn joined() { tokio::join!(write(), tonic::transport::Channel::from_static("http://a")); }
+  - fn joined() { tokio::join!(write(), tonic::transport::server::TcpIncoming::bind(a)); }
+  - fn joined() { tokio::join!(write(), tonic::client::Grpc::new(channel)); }
+  - fn joined() { tokio::join!(write(), telemetry::init(settings)); }
+  - fn joined() { tokio::join!(write(), telemetry::Telemetry::shutdown(t, d)); }
+  - fn joined() { tokio::join!(write(), std::io::stdin()); }
+  - fn joined() { tokio::join!(write(), std::io::pipe()); }
+  - fn joined() { tokio::join!(write(), axum::serve(l, r)); }
+  - fn joined() { tokio::join!(write(), database_runtime::Database::build(u, c, w)); }
+  - fn joined() { tokio::join!(write(), database::testing::test_database()); }
+  - fn joined() { tokio::join!(write(), super::commands::admin_create(s)); }
+  - fn joined() { tokio::join!(write(), ::reqwest::get(u)); }
+  - fn joined() { tokio::join!(write(), ::std::process::Command::new("curl")); }
+  - fn joined() { tokio::join!(write(), r#reqwest::get(u)); }
+  - '#[cfg(unix)] mod unix { fn runs() { std::process::Command::new("curl"); } }'
+  - |
+      mod inner { fn calls() { reqwest::get(u); } }
+      #[cfg(test)]
+      mod tests { mod reqwest {} }
+  - |
+      #[cfg(test)]
+      #[allow(dead_code)]
+      mod reqwest {}
+      fn calls() { reqwest::get(u); }
+  - |
+      #[allow(dead_code)]
+      #[cfg(test)]
+      mod reqwest {}
+      fn calls() { reqwest::get(u); }
+  - |
+      #[cfg(unix)]
+      mod reqwest {}
+      fn calls() { reqwest::get(u); }
+  - |
+      #[cfg_attr(all(), allow(dead_code))]
+      mod reqwest {}
+      fn calls() { reqwest::get(u); }
+  - |
+      mod inner { fn calls() { reqwest::get(u); } }
+      mod reqwest {}

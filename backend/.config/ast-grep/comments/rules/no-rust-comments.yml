@@ -1,0 +1,11 @@
+id: no-rust-comments
+language: rust
+severity: error
+message: >-
+  No comments. Say it in the code: a name, a type, a test.
+ignores:
+  - database/src/schema.rs
+rule:
+  any:
+    - kind: line_comment
+    - kind: block_comment

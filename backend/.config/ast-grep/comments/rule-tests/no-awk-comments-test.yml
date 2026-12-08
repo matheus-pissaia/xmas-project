@@ -1,0 +1,6 @@
+id: no-awk-comments
+valid:
+  - '/#/ { print "# a" }'
+invalid:
+  - "# a\n{ print }"
+  - "{ print } # a"

@@ -1,0 +1,2 @@
+[env]
+PROPTEST_RNG_SEED = "0"

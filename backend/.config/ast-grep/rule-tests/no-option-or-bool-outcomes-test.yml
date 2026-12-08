@@ -1,0 +1,24 @@
+id: no-option-or-bool-outcomes
+valid:
+  - "pub async fn get() -> Result<FindOutcome, Error> {}"
+  - "pub async fn list() -> Result<database::Page<Sample>, Error> {}"
+  - "pub(crate) async fn found() -> Result<Option<Row>, Error> {}"
+  - "async fn found() -> Result<Option<Row>, Error> {}"
+  - "pub fn named(name: &str) -> Option<Self> {}"
+  - "pub const fn due(self) -> bool {}"
+  - "pub fn parse() -> Result<Options, Error> {}"
+  - "pub fn parse() -> Result<boolean::Flag, Error> {}"
+invalid:
+  - "pub async fn get() -> Result<Option<Sample>, Error> {}"
+  - "pub async fn sign_out() -> Result<bool, Error> {}"
+  - "pub fn get() -> std::result::Result<Option<Sample>, Error> {}"
+  - "pub fn get() -> core::result::Result<bool, Error> {}"
+  - "pub fn get() -> ::std::result::Result<Option<Sample>, Error> {}"
+  - "pub fn get() -> Result<std::option::Option<Sample>, Error> {}"
+  - "pub fn get() -> Result<core::option::Option<Sample>, Error> {}"
+  - "impl Samples { pub async fn get() -> Result<Option<Sample>, Error> {} }"
+  - |
+      pub async fn get() -> Result<
+          Option<Sample>,
+          Error,
+      > {}

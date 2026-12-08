@@ -1,0 +1,29 @@
+id: no-discarded-results
+valid:
+  - let value = reply.send(1);
+  - let (_first, second) = pair();
+  - 'if reply.send(1).is_err() { tracing::debug!("caller gone"); }'
+  - for _ in 0..3 {}
+  - |
+      #[cfg(test)]
+      mod tests {
+          fn held() {
+              let _guard = lock();
+          }
+      }
+invalid:
+  - let _ = reply.send(1);
+  - "let _: Result<(), ()> = reply.send(1);"
+  - let _caller_gone = reply.send(1);
+  - let _task_gone = failures.send(failure);
+  - |
+      mod tests {
+          fn held() {
+              let _guard = lock();
+          }
+      }
+  - |
+      #[cfg(unix)]
+      mod unix {
+          fn held() { let _ = send(); }
+      }

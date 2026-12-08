@@ -1,0 +1,22 @@
+[package]
+name = "totp"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+testing = []
+
+[dependencies]
+ctutils = { workspace = true }
+getrandom = { workspace = true }
+hmac = { workspace = true }
+sha1 = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+totp = { path = ".", features = ["testing"] }
+
+[lints]
+workspace = true

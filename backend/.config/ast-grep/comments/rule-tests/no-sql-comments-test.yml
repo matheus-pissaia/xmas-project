@@ -1,0 +1,8 @@
+id: no-sql-comments
+valid:
+  - "SELECT '-- a';"
+  - "SELECT '/* a */';"
+invalid:
+  - "-- a\nSELECT 1;"
+  - "SELECT 1; -- a"
+  - "SELECT /* a */ 1;"

@@ -1,0 +1,44 @@
+id: must-use-feature-outcomes
+snapshots:
+  "#[derive(Debug, PartialEq)]\npub enum CreateOutcome<S = Sample> { Created(S), Taken }\n":
+    labels:
+    - source: pub enum CreateOutcome<S = Sample> { Created(S), Taken }
+      style: primary
+      start: 28
+      end: 84
+    - source: pub
+      style: secondary
+      start: 28
+      end: 31
+    - source: CreateOutcome
+      style: secondary
+      start: 37
+      end: 50
+  "#[must_use]\npub enum FirstOutcome { A }\npub enum SecondOutcome { B }\n":
+    labels:
+    - source: pub enum SecondOutcome { B }
+      style: primary
+      start: 40
+      end: 68
+    - source: pub
+      style: secondary
+      start: 40
+      end: 43
+    - source: SecondOutcome
+      style: secondary
+      start: 49
+      end: 62
+  "pub enum FindOutcome { Found, NotFound }":
+    labels:
+    - source: pub enum FindOutcome { Found, NotFound }
+      style: primary
+      start: 0
+      end: 40
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: FindOutcome
+      style: secondary
+      start: 9
+      end: 20

@@ -1,0 +1,268 @@
+id: no-use
+snapshots:
+  "#[cfg(test)]\nmod tests {\n    use super::*;\n}\n":
+    labels:
+    - source: use super::*;
+      style: primary
+      start: 29
+      end: 42
+    - source: super::*
+      style: secondary
+      start: 33
+      end: 41
+  "#[cfg(unix)]\nuse tokio::signal::unix;\n":
+    labels:
+    - source: use tokio::signal::unix;
+      style: primary
+      start: 13
+      end: 37
+  extern crate std as standard;:
+    labels:
+    - source: extern crate std as standard;
+      style: primary
+      start: 0
+      end: 29
+    - source: standard
+      style: secondary
+      start: 20
+      end: 28
+  "fn refused() { pub use tokio_postgres::NoTls; }":
+    labels:
+    - source: pub use tokio_postgres::NoTls;
+      style: primary
+      start: 15
+      end: 45
+    - source: pub
+      style: secondary
+      start: 15
+      end: 18
+    - source: "{ pub use tokio_postgres::NoTls; }"
+      style: secondary
+      start: 13
+      end: 47
+  "fn refused() { pub(crate) use parse; }":
+    labels:
+    - source: pub(crate) use parse;
+      style: primary
+      start: 15
+      end: 36
+    - source: pub(crate)
+      style: secondary
+      start: 15
+      end: 25
+    - source: "{ pub(crate) use parse; }"
+      style: secondary
+      start: 13
+      end: 38
+  "fn refused() { use DatabaseErrorKind as Kind; }":
+    labels:
+    - source: use DatabaseErrorKind as Kind;
+      style: primary
+      start: 15
+      end: 45
+    - source: Kind
+      style: secondary
+      start: 40
+      end: 44
+    - source: DatabaseErrorKind as Kind
+      style: secondary
+      start: 19
+      end: 44
+  "fn refused() { use DatabaseErrorKind::{SerializationFailure, UniqueViolation}; }":
+    labels:
+    - source: use DatabaseErrorKind::{SerializationFailure, UniqueViolation};
+      style: primary
+      start: 15
+      end: 78
+  "macro_rules! refused { () => { use std::collections::HashMap; }; }":
+    labels:
+    - source: "{ use std::collections::HashMap; }"
+      style: primary
+      start: 29
+      end: 63
+    - source: () => { use std::collections::HashMap; }
+      style: secondary
+      start: 23
+      end: 63
+    - source: use
+      style: secondary
+      start: 31
+      end: 34
+  "pub use diesel::{expression_methods::*, query_dsl::QueryDsl};":
+    labels:
+    - source: pub use diesel::{expression_methods::*, query_dsl::QueryDsl};
+      style: primary
+      start: 0
+      end: 61
+    - source: expression_methods::*
+      style: secondary
+      start: 17
+      end: 38
+  "pub use generated::*;":
+    labels:
+    - source: pub use generated::*;
+      style: primary
+      start: 0
+      end: 21
+    - source: generated::*
+      style: secondary
+      start: 8
+      end: 20
+  "pub use std::fmt as format;":
+    labels:
+    - source: pub use std::fmt as format;
+      style: primary
+      start: 0
+      end: 27
+    - source: format
+      style: secondary
+      start: 20
+      end: 26
+    - source: std::fmt as format
+      style: secondary
+      start: 8
+      end: 26
+  "pub(crate) use crate::lock::Error;":
+    labels:
+    - source: pub(crate) use crate::lock::Error;
+      style: primary
+      start: 0
+      end: 34
+  "pub(crate) use std::time::Duration;":
+    labels:
+    - source: pub(crate) use std::time::Duration;
+      style: primary
+      start: 0
+      end: 35
+  pub(super) use parse;:
+    labels:
+    - source: pub(super) use parse;
+      style: primary
+      start: 0
+      end: 21
+  "use crate::prelude::*;":
+    labels:
+    - source: use crate::prelude::*;
+      style: primary
+      start: 0
+      end: 22
+    - source: crate::prelude::*
+      style: secondary
+      start: 4
+      end: 21
+  "use crate::schema::sql_types;":
+    labels:
+    - source: use crate::schema::sql_types;
+      style: primary
+      start: 0
+      end: 29
+  "use database::prelude::*;":
+    labels:
+    - source: use database::prelude::*;
+      style: primary
+      start: 0
+      end: 25
+    - source: database::prelude::*
+      style: secondary
+      start: 4
+      end: 24
+  "use database::prelude::QueryDsl;":
+    labels:
+    - source: use database::prelude::QueryDsl;
+      style: primary
+      start: 0
+      end: 32
+  "use diesel::result::Error as DieselError;":
+    labels:
+    - source: use diesel::result::Error as DieselError;
+      style: primary
+      start: 0
+      end: 41
+    - source: DieselError
+      style: secondary
+      start: 29
+      end: 40
+    - source: diesel::result::Error as DieselError
+      style: secondary
+      start: 4
+      end: 40
+  "use proptest::prelude::*;":
+    labels:
+    - source: use proptest::prelude::*;
+      style: primary
+      start: 0
+      end: 25
+    - source: proptest::prelude::*
+      style: secondary
+      start: 4
+      end: 24
+  "use seal::Open;":
+    labels:
+    - source: use seal::Open;
+      style: primary
+      start: 0
+      end: 15
+  "use std::time::Duration;":
+    labels:
+    - source: use std::time::Duration;
+      style: primary
+      start: 0
+      end: 24
+  "use std::{fmt, time::Duration};":
+    labels:
+    - source: use std::{fmt, time::Duration};
+      style: primary
+      start: 0
+      end: 31
+  "use super::*;":
+    labels:
+    - source: use super::*;
+      style: primary
+      start: 0
+      end: 13
+    - source: super::*
+      style: secondary
+      start: 4
+      end: 12
+  "use tokio_postgres::NoTls;":
+    labels:
+    - source: use tokio_postgres::NoTls;
+      style: primary
+      start: 0
+      end: 26
+  "use tokio_postgres::{\n    Client,\n    NoTls,\n};\n":
+    labels:
+    - source: |-
+        use tokio_postgres::{
+            Client,
+            NoTls,
+        };
+      style: primary
+      start: 0
+      end: 47
+  "use tonic_reflection::pb::v1 as reflection;":
+    labels:
+    - source: use tonic_reflection::pb::v1 as reflection;
+      style: primary
+      start: 0
+      end: 43
+    - source: reflection
+      style: secondary
+      start: 32
+      end: 42
+    - source: tonic_reflection::pb::v1 as reflection
+      style: secondary
+      start: 4
+      end: 42
+  "use tower::{Layer as _, Service as _};":
+    labels:
+    - source: use tower::{Layer as _, Service as _};
+      style: primary
+      start: 0
+      end: 38
+  "use tracing::{Instrument as _, field::Empty};":
+    labels:
+    - source: use tracing::{Instrument as _, field::Empty};
+      style: primary
+      start: 0
+      end: 45

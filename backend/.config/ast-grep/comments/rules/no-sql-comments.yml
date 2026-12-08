@@ -1,0 +1,9 @@
+id: no-sql-comments
+language: sql
+severity: error
+message: >-
+  No comments. Say it in the code: a name, a type, a test.
+rule:
+  any:
+    - kind: comment
+    - kind: marginalia

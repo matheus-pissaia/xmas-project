@@ -1,0 +1,57 @@
+id: no-short-re-export
+language: rust
+severity: error
+message: >-
+  Name a re-exported item by the path its `pub use` names, as `crate::key::KeyId`, and not by
+  the short name the `pub use` brings into this file's scope too.
+note: |
+  A `pub use` is API, but it brings its names into its own module as well, as any `use` does.
+  Each name a `pub use` anywhere in a file ends in is refused where it stands alone in that file:
+  not after `::`, which makes it a path, nor after `.`, which makes it a field or a method, and
+  not in a `use`. A macro's arguments are tokens, so a name in them is read the same way.
+  Not checked: database/src/schema.rs, which `diesel print-schema` writes.
+ignores:
+  - database/src/schema.rs
+rule:
+  any:
+    - kind: identifier
+    - kind: type_identifier
+  pattern: $NAME
+  not:
+    any:
+      - follows:
+          regex: ^(::|\.)$
+      - inside:
+          kind: enum_variant
+          field: name
+      - inside:
+          kind: use_declaration
+          stopBy: end
+  inside:
+    kind: source_file
+    stopBy: end
+    has:
+      kind: use_declaration
+      stopBy: end
+      all:
+        - has:
+            kind: visibility_modifier
+            regex: ^pub$
+        - has:
+            pattern: $NAME
+            stopBy: end
+            any:
+              - inside:
+                  kind: use_list
+              - inside:
+                  kind: use_as_clause
+                  field: alias
+              - inside:
+                  kind: scoped_identifier
+                  field: name
+                  any:
+                    - inside:
+                        kind: use_list
+                    - inside:
+                        kind: use_declaration
+                        field: argument

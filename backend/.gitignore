@@ -1,0 +1,11 @@
+/target
+/result
+/result-*
+/.direnv
+/mutants.out*
+/.envrc.local
+/.env.override
+/.postgres
+/migrations/.diesel_lock
+/fuzz/artifacts
+/fuzz/coverage

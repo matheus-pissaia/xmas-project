@@ -1,0 +1,19 @@
+test_tool = "nextest"
+
+profile = "mutants"
+
+test_workspace = true
+
+exclude_globs = ["fuzz/**"]
+
+minimum_test_timeout = 300
+
+additional_cargo_test_args = ["--max-fail=1:immediate", "--profile=default"]
+
+exclude_re = [
+    '<impl (std::fmt::|core::fmt::|fmt::)?Display for \w*Error(<.*>)?>::fmt',
+    '<impl tokio::io::AsyncWrite for Held>::poll_(flush|shutdown)',
+    '<impl Kept for crate::proto::admin::(SignOut|WhoAmI|EnrolTotp|ConfirmTotp)Request>::kept',
+    '<impl Kept for crate::proto::admin::(BeginAddPasskey|ListPasskeys|ListCrons)Request>::kept',
+    '<impl Kept for crate::proto::admin::BeginPasskey(SignIn|StepUp)Request>::kept',
+]

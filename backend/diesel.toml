@@ -1,0 +1,8 @@
+[print_schema]
+custom_type_derives = ["diesel::query_builder::QueryId"]
+allow_tables_to_appear_in_same_query_config = "none"
+
+pg_domains_as_custom_types = [".*"]
+
+[migrations_directory]
+dir = "migrations"

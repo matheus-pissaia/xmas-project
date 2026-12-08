@@ -1,0 +1,16 @@
+["glibc"]
+cve = ["CVE-2026-5435", "CVE-2026-6238"]
+until = "2027-02-09"
+comment = [
+  "Both are in the deprecated ns_printrrf, ns_printrr and fp_nquery, of libresolv.",
+  "The binary links no libresolv and imports none of them. A fix in 2.44-57 is unconfirmed.",
+  "CVE-2026-6238's record lists versions only up to 2.43.",
+]
+
+["gcc"]
+cve = ["CVE-2023-4039"]
+until = "2027-02-09"
+comment = [
+  "Disputed, and AArch64 only: -fstack-protector leaves dynamically sized locals unguarded there.",
+  "The published image is x86_64. gcc is in the closure for its runtime libraries.",
+]

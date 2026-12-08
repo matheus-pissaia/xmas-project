@@ -1,0 +1,20 @@
+id: no-sql-comments
+snapshots:
+  "-- a\nSELECT 1;":
+    labels:
+    - source: -- a
+      style: primary
+      start: 0
+      end: 4
+  SELECT /* a */ 1;:
+    labels:
+    - source: /* a */
+      style: primary
+      start: 7
+      end: 14
+  SELECT 1; -- a:
+    labels:
+    - source: -- a
+      style: primary
+      start: 10
+      end: 14

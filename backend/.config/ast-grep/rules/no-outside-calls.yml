@@ -1,0 +1,533 @@
+id: no-outside-calls
+language: rust
+severity: error
+message: >-
+  A gRPC or REST handler, the features it calls, and the pure workspace crates reach the database
+  pool and nothing outside the process: no crate off this rule's list, no socket, no process, no
+  file. A call outside goes in the root `scaffold` crate (`impl outbox::Outside` or a cron body),
+  which a handler reaches through the outbox.
+note: |
+  A client may close its connection at any point, and that cuts the handler off where it stands:
+  a call outside would be left half made, with no saying whether it was made at all. A handler
+  writes an outbox message in its transaction instead, and the outbox makes the call.
+  Checked: every source file under `blind_index`, `features`, `handlers`, `keytext`, `password`,
+  `seal`, `stop`, `totp` and `webauthn`.
+  Not checked: `#[cfg(test)]` modules and compile-fail doctest snippets under `*/src/doctests/**`.
+  A path starts at `crate`, `self`, an unconditional top-level module this file declares, a type,
+  or one of the crates on this rule's list, which make no call outside; a crate added to Cargo.toml
+  is named here before a checked crate names it. Leading `::` paths, `super::`, raw `r#` path
+  segments, `extern crate`, `#[path = ...]`, `#[cfg_attr(..., path = ...)]`, non-`OUT_DIR`
+  `include!`, `allow`/`expect` of `clippy::disallowed_*`, braced `use` lists, `use` inside macros
+  and bare `use` of anything other than a local `macro_rules!` are refused. Under allowed crates,
+  a path is refused that reaches:
+  std::env, std::fs, std::os, std::path and std::process;
+  std::io::stdin, std::io::stdout, std::io::stderr and std::io::pipe;
+  std::net, except the address types;
+  tokio::fs, tokio::net, tokio::os, tokio::process and tokio::signal;
+  axum::serve;
+  tonic::client and tonic::transport;
+  telemetry::init and telemetry::Telemetry;
+  database::testing;
+  and non-test `impl ... Schedule` blocks.
+  A macro's arguments and bodies are tokens, so paths, attributes, `impl ... Schedule` and
+  metavariable path segments in them are checked the same way.
+utils:
+  allowed-root:
+    any:
+      - regex: ^(alloc|core|std)$
+      - regex: ^(bool|char|f32|f64|i8|i16|i32|i64|i128|isize|str|u8|u16|u32|u64|u128|usize)$
+      - regex: ^(clippy|rustfmt)$
+      - regex: ^(aes_gcm|argon2|axum|base64|blind_index|ctutils|database|ed25519_dalek)$
+      - regex: ^(features|getrandom|hmac|indexmap|keytext|opentelemetry|p256|password)$
+      - regex: ^(prost|prost_types|seal|serde|serde_json|sha1|sha2|stop|telemetry|time)$
+      - regex: ^(tokio|tokio_util|tonic|tonic_prost|totp|tower|tracing|uuid|webauthn|zeroize)$
+  std-forbidden-module:
+    regex: ^(env|fs|os|path|process)$
+  std-io-forbidden:
+    regex: ^(stdin|stdout|stderr|pipe)$
+  tokio-forbidden-module:
+    regex: ^(fs|net|os|process|signal)$
+  std-net-address:
+    regex: ^(AddrParseError|IpAddr|Ipv4Addr|Ipv6Addr|SocketAddr|SocketAddrV4|SocketAddrV6)$
+  tonic-forbidden-module:
+    regex: ^(client|transport)$
+  telemetry-forbidden:
+    regex: ^(init|Telemetry)$
+  scoped-path:
+    any:
+      - kind: scoped_identifier
+      - kind: scoped_type_identifier
+  has-next-segment:
+    any:
+      - inside:
+          kind: scoped_identifier
+          field: path
+      - inside:
+          kind: scoped_type_identifier
+          field: path
+      - inside:
+          kind: scoped_use_list
+          field: path
+  root-std:
+    kind: identifier
+    regex: ^std$
+  root-axum:
+    kind: identifier
+    regex: ^axum$
+  root-tokio:
+    kind: identifier
+    regex: ^tokio$
+  root-tonic:
+    kind: identifier
+    regex: ^tonic$
+  root-telemetry:
+    kind: identifier
+    regex: ^telemetry$
+  root-database:
+    kind: identifier
+    regex: ^database$
+  path-std-io:
+    all:
+      - kind: scoped_identifier
+      - has:
+          field: path
+          matches: root-std
+      - has:
+          field: name
+          regex: ^io$
+  path-std-net:
+    all:
+      - kind: scoped_identifier
+      - has:
+          field: path
+          matches: root-std
+      - has:
+          field: name
+          regex: ^net$
+  token-root:
+    inside:
+      kind: token_tree
+    not:
+      follows:
+        regex: ^::$
+  token-identifier:
+    kind: identifier
+    inside:
+      kind: token_tree
+  declared-module:
+    all:
+      - not:
+          inside:
+            kind: mod_item
+            stopBy: end
+      - inside:
+          kind: source_file
+          stopBy: end
+          has:
+            kind: mod_item
+            not:
+              follows:
+                kind: attribute_item
+                regex: ^#\[(cfg|cfg_attr)\(
+                stopBy:
+                  not:
+                    kind: attribute_item
+            has:
+              field: name
+              pattern: $ROOT
+  exempt:
+    inside:
+      kind: mod_item
+      follows:
+        kind: attribute_item
+        regex: ^#\[cfg\(test\)\]$
+        stopBy:
+          not:
+            kind: attribute_item
+      stopBy: end
+files:
+  - blind_index/src/**
+  - features/src/**
+  - handlers/src/**
+  - keytext/src/**
+  - password/src/**
+  - seal/src/**
+  - stop/src/**
+  - totp/src/**
+  - webauthn/src/**
+ignores:
+  - '*/src/doctests/**'
+rule:
+  all:
+    - not:
+        matches: exempt
+    - any:
+        - kind: extern_crate_declaration
+        - all:
+            - kind: token_tree
+            - has:
+                regex: ^extern$
+                precedes:
+                  regex: ^crate$
+        - all:
+            - kind: token_tree
+            - has:
+                regex: ^use$
+        - all:
+            - kind: token_tree
+            - regex: ^\{
+            - follows:
+                regex: ^::$
+        - all:
+            - matches: scoped-path
+            - not:
+                has:
+                  field: path
+                  regex: .
+        - all:
+            - matches: token-identifier
+            - follows:
+                regex: ^::$
+                not:
+                  follows:
+                    any:
+                      - kind: identifier
+                      - kind: primitive_type
+                      - kind: crate
+                      - kind: self
+                      - kind: super
+                      - kind: metavariable
+                      - regex: ^(Self|>)$
+        - all:
+            - kind: identifier
+            - regex: ^r#
+            - any:
+                - inside:
+                    kind: scoped_identifier
+                - inside:
+                    kind: scoped_type_identifier
+                - inside:
+                    kind: scoped_use_list
+                - inside:
+                    kind: use_declaration
+                - all:
+                    - inside:
+                        kind: token_tree
+                    - any:
+                        - precedes:
+                            regex: ^::$
+                        - follows:
+                            regex: ^::$
+        - kind: scoped_use_list
+        - all:
+            - kind: identifier
+            - regex: ^[a-z_][a-z0-9_]*$
+            - pattern: $USE
+            - inside:
+                kind: use_declaration
+                field: argument
+            - not:
+                all:
+                  - not:
+                      matches: allowed-root
+                  - inside:
+                      kind: use_declaration
+                      field: argument
+                      has:
+                        kind: visibility_modifier
+                        regex: ^pub\(crate\)$
+                  - inside:
+                      kind: source_file
+                      stopBy: end
+                      has:
+                        kind: macro_definition
+                        has:
+                          field: name
+                          pattern: $USE
+        - all:
+            - kind: super
+            - any:
+                - inside:
+                    matches: scoped-path
+                - all:
+                    - inside:
+                        kind: token_tree
+                    - precedes:
+                        regex: ^::$
+        - all:
+            - kind: attribute
+            - has:
+                kind: identifier
+                regex: ^path$
+            - has:
+                field: value
+                regex: .
+        - all:
+            - kind: attribute
+            - has:
+                kind: identifier
+                regex: ^cfg_attr$
+            - has:
+                kind: token_tree
+                has:
+                  kind: identifier
+                  regex: ^path$
+                  stopBy: end
+        - all:
+            - kind: attribute
+            - has:
+                kind: identifier
+                regex: ^(allow|expect|cfg_attr)$
+            - has:
+                kind: token_tree
+                regex: (clippy\s*::\s*(disallowed_|all\b|style\b|default\b)|\bwarnings\b)
+        - all:
+            - kind: token_tree
+            - regex: ^\[
+            - any:
+                - follows:
+                    regex: ^#$
+                - follows:
+                    regex: ^!$
+                    follows:
+                      regex: ^#$
+            - any:
+                - has:
+                    kind: identifier
+                    regex: ^path$
+                    precedes:
+                      regex: ^=$
+                - all:
+                    - has:
+                        kind: identifier
+                        regex: ^cfg_attr$
+                    - has:
+                        kind: token_tree
+                        has:
+                          kind: identifier
+                          regex: ^path$
+                          stopBy: end
+                - all:
+                    - has:
+                        kind: identifier
+                        regex: ^(allow|expect|cfg_attr)$
+                    - has:
+                        kind: token_tree
+                        regex: (clippy\s*::\s*(disallowed_|all\b|style\b|default\b)|\bwarnings\b)
+        - all:
+            - matches: token-identifier
+            - regex: ^Schedule$
+            - precedes:
+                regex: ^for$
+        - all:
+            - kind: metavariable
+            - inside:
+                kind: token_tree
+            - not:
+                regex: ^\$crate$
+            - any:
+                - follows:
+                    regex: ^::$
+                - precedes:
+                    regex: ^::$
+                - precedes:
+                    regex: ^for$
+        - all:
+            - kind: macro_invocation
+            - has:
+                field: macro
+                any:
+                  - kind: identifier
+                    regex: ^include$
+                  - all:
+                      - kind: scoped_identifier
+                      - has:
+                          field: name
+                          regex: ^include$
+            - not:
+                has:
+                  kind: token_tree
+                  regex: ^\(\s*concat!\(\s*env!\("OUT_DIR"\),\s*"/[a-z0-9_]+\.rs"\s*\)\s*\)$
+        - all:
+            - matches: token-identifier
+            - regex: ^include$
+            - precedes:
+                regex: ^!$
+        - all:
+            - kind: identifier
+              regex: ^[a-z_][a-z0-9_]*$
+              pattern: $ROOT
+              any:
+                - inside:
+                    kind: scoped_identifier
+                    field: path
+                - inside:
+                    kind: scoped_type_identifier
+                    field: path
+                - all:
+                    - matches: token-root
+                    - precedes:
+                        regex: ^::$
+                        precedes:
+                          any:
+                            - kind: identifier
+                            - kind: token_tree
+                              regex: ^\{
+            - not:
+                matches: allowed-root
+            - not:
+                matches: declared-module
+        - all:
+            - matches: scoped-path
+            - has:
+                field: path
+                matches: root-std
+            - has:
+                field: name
+                matches: std-forbidden-module
+        - all:
+            - matches: scoped-path
+            - has:
+                field: path
+                matches: root-tokio
+            - has:
+                field: name
+                matches: tokio-forbidden-module
+        - all:
+            - matches: path-std-net
+            - not:
+                matches: has-next-segment
+        - all:
+            - matches: scoped-path
+            - has:
+                field: path
+                matches: path-std-net
+            - not:
+                has:
+                  field: name
+                  matches: std-net-address
+        - all:
+            - matches: scoped-path
+            - has:
+                field: path
+                matches: root-tonic
+            - has:
+                field: name
+                matches: tonic-forbidden-module
+        - all:
+            - matches: scoped-path
+            - has:
+                field: path
+                matches: root-telemetry
+            - has:
+                field: name
+                matches: telemetry-forbidden
+        - all:
+            - matches: scoped-path
+            - has:
+                field: path
+                matches: path-std-io
+            - has:
+                field: name
+                matches: std-io-forbidden
+        - all:
+            - matches: scoped-path
+            - has:
+                field: path
+                matches: root-axum
+            - has:
+                field: name
+                regex: ^serve$
+        - all:
+            - matches: scoped-path
+            - has:
+                field: path
+                matches: root-database
+            - has:
+                field: name
+                regex: ^testing$
+        - all:
+            - kind: impl_item
+            - has:
+                field: trait
+                any:
+                  - kind: type_identifier
+                    regex: ^Schedule$
+                  - all:
+                      - kind: scoped_type_identifier
+                      - has:
+                          field: name
+                          regex: ^Schedule$
+        - all:
+            - matches: token-identifier
+            - matches: std-forbidden-module
+            - follows:
+                regex: ^::$
+                follows:
+                  matches: token-root
+                  regex: ^std$
+        - all:
+            - matches: token-identifier
+            - matches: std-io-forbidden
+            - follows:
+                regex: ^::$
+                follows:
+                  regex: ^io$
+                  follows:
+                    regex: ^::$
+                    follows:
+                      matches: token-root
+                      regex: ^std$
+        - all:
+            - matches: token-identifier
+            - matches: tokio-forbidden-module
+            - follows:
+                regex: ^::$
+                follows:
+                  matches: token-root
+                  regex: ^tokio$
+        - all:
+            - matches: token-identifier
+            - not:
+                matches: std-net-address
+            - follows:
+                regex: ^::$
+                follows:
+                  regex: ^net$
+                  follows:
+                    regex: ^::$
+                    follows:
+                      matches: token-root
+                      regex: ^std$
+        - all:
+            - matches: token-identifier
+            - regex: ^serve$
+            - follows:
+                regex: ^::$
+                follows:
+                  matches: token-root
+                  regex: ^axum$
+        - all:
+            - matches: token-identifier
+            - matches: tonic-forbidden-module
+            - follows:
+                regex: ^::$
+                follows:
+                  matches: token-root
+                  regex: ^tonic$
+        - all:
+            - matches: token-identifier
+            - matches: telemetry-forbidden
+            - follows:
+                regex: ^::$
+                follows:
+                  matches: token-root
+                  regex: ^telemetry$
+        - all:
+            - matches: token-identifier
+            - regex: ^testing$
+            - follows:
+                regex: ^::$
+                follows:
+                  matches: token-root
+                  regex: ^database$

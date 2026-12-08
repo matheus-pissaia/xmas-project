@@ -1,0 +1,68 @@
+id: no-use
+language: rust
+severity: error
+message: >-
+  Name an item by its full path where it is used, as `std::time::Duration`, and not by a `use`
+  that brings a short name into scope.
+note: |
+  A `use` that stays is one of these, by its shape:
+  `pub use path;`, a re-export, which is API, outside a function;
+  `pub(crate) use name;`, which gives a macro_rules! a path, outside a function;
+  `use path::Trait as _;`, which brings a trait's methods and no name.
+  Any other is refused, a glob (`pub use` too), an alias (`pub use` and `extern crate` too), a
+  group, `super::*`, an enum's variants and a `use` in a macro_rules! body with it: write each
+  name's path where it is used, one trait to each `as _`, and a trait's method in a macro body
+  as `Trait::method(value)`.
+  Not checked: database/src/schema.rs, which `diesel print-schema` writes.
+ignores:
+  - database/src/schema.rs
+rule:
+  any:
+    - kind: use_declaration
+      any:
+        - has:
+            kind: use_wildcard
+            stopBy: end
+        - has:
+            kind: use_as_clause
+            stopBy: end
+            has:
+              field: alias
+              kind: identifier
+              not:
+                regex: ^_$
+        - all:
+            - has:
+                kind: visibility_modifier
+            - inside:
+                kind: block
+                stopBy: end
+        - not:
+            any:
+              - has:
+                  kind: visibility_modifier
+                  regex: ^pub$
+              - all:
+                  - has:
+                      kind: visibility_modifier
+                      regex: ^pub\(crate\)$
+                  - has:
+                      field: argument
+                      kind: identifier
+              - has:
+                  field: argument
+                  kind: use_as_clause
+                  has:
+                    field: alias
+                    regex: ^_$
+    - kind: extern_crate_declaration
+      has:
+        field: alias
+        kind: identifier
+    - kind: token_tree
+      inside:
+        kind: macro_rule
+        field: right
+      has:
+        regex: ^use$
+        stopBy: end

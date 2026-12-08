@@ -1,0 +1,108 @@
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[bans]
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+  { crate = "blind_index", wrappers = [
+    "blind_index",
+    "database",
+    "features",
+    "fuzz",
+    "handlers",
+    "scaffold",
+  ], reason = "telemetry and stop depend on no crate of the workspace" },
+  { crate = "keytext", wrappers = [
+    "blind_index",
+    "seal",
+  ], reason = "telemetry and stop depend on no crate of the workspace" },
+  { crate = "password", wrappers = [
+    "database",
+    "features",
+    "fuzz",
+    "handlers",
+    "scaffold",
+  ], reason = "telemetry and stop depend on no crate of the workspace" },
+  { crate = "seal", wrappers = [
+    "database",
+    "features",
+    "fuzz",
+    "handlers",
+    "scaffold",
+    "seal",
+  ], reason = "telemetry and stop depend on no crate of the workspace" },
+  { crate = "database", wrappers = [
+    "database",
+    "features",
+    "fuzz",
+    "handlers",
+    "scaffold",
+  ], reason = "telemetry and stop depend on no crate of the workspace" },
+  { crate = "database_runtime", wrappers = [
+    "database",
+    "database_runtime",
+    "scaffold",
+  ], reason = "only scaffold builds a Database, acquires locks, migrates, or listens" },
+  { crate = "totp", wrappers = [
+    "database",
+    "features",
+    "fuzz",
+    "handlers",
+    "scaffold",
+    "totp",
+  ], reason = "telemetry and stop depend on no crate of the workspace" },
+  { crate = "webauthn", wrappers = [
+    "database",
+    "features",
+    "fuzz",
+    "handlers",
+    "scaffold",
+    "webauthn",
+  ], reason = "telemetry and stop depend on no crate of the workspace" },
+  { crate = "telemetry", wrappers = [
+    "fuzz",
+    "handlers",
+    "scaffold",
+  ], reason = "only handlers, scaffold and the fuzz targets reach telemetry" },
+  { crate = "stop", wrappers = [
+    "features",
+    "handlers",
+    "scaffold",
+  ], reason = "telemetry depends on no crate of the workspace" },
+  { crate = "features", wrappers = [
+    "fuzz",
+    "handlers",
+    "scaffold",
+  ], reason = "only handlers, scaffold and the fuzz targets reach features" },
+  { crate = "handlers", wrappers = [
+    "scaffold",
+  ], reason = "only scaffold wires handlers to a listener" },
+  { crate = "axum", wrappers = [
+    "handlers",
+    "scaffold",
+    "tonic",
+  ], reason = "only handlers and scaffold name HTTP transport types" },
+  { crate = "tonic", wrappers = [
+    "handlers",
+    "scaffold",
+    "telemetry",
+    "tonic-health",
+    "tonic-prost",
+    "tonic-reflection",
+  ], reason = "features and the pure crates name no gRPC transport" },
+  { crate = "tonic-health", wrappers = [
+    "scaffold",
+  ], reason = "only scaffold runs gRPC servers" },
+  { crate = "tonic-reflection", wrappers = [
+    "scaffold",
+  ], reason = "only scaffold runs gRPC servers" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

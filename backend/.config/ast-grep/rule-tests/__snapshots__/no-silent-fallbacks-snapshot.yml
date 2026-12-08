@@ -1,0 +1,160 @@
+id: no-silent-fallbacks
+snapshots:
+  first.or(second):
+    labels:
+    - source: first.or(second)
+      style: primary
+      start: 0
+      end: 16
+    - source: or
+      style: secondary
+      start: 6
+      end: 8
+    - source: first.or
+      style: secondary
+      start: 0
+      end: 8
+  first.or_else(|_| second):
+    labels:
+    - source: first.or_else(|_| second)
+      style: primary
+      start: 0
+      end: 25
+    - source: or_else
+      style: secondary
+      start: 6
+      end: 13
+    - source: first.or_else
+      style: secondary
+      start: 0
+      end: 13
+  get().await.ok():
+    labels:
+    - source: get().await.ok()
+      style: primary
+      start: 0
+      end: 16
+    - source: ok
+      style: secondary
+      start: 12
+      end: 14
+    - source: get().await.ok
+      style: secondary
+      start: 0
+      end: 14
+  result.ok():
+    labels:
+    - source: result.ok()
+      style: primary
+      start: 0
+      end: 11
+    - source: ok
+      style: secondary
+      start: 7
+      end: 9
+    - source: result.ok
+      style: secondary
+      start: 0
+      end: 9
+  "unsafe { value.unwrap_unchecked() }":
+    labels:
+    - source: value.unwrap_unchecked()
+      style: primary
+      start: 9
+      end: 33
+    - source: unwrap_unchecked
+      style: secondary
+      start: 15
+      end: 31
+    - source: value.unwrap_unchecked
+      style: secondary
+      start: 9
+      end: 31
+  "value\n    .unwrap_or(0)\n":
+    labels:
+    - source: |-
+        value
+            .unwrap_or(0)
+      style: primary
+      start: 0
+      end: 23
+    - source: unwrap_or
+      style: secondary
+      start: 11
+      end: 20
+    - source: |-
+        value
+            .unwrap_or
+      style: secondary
+      start: 0
+      end: 20
+  value.unwrap_or(0):
+    labels:
+    - source: value.unwrap_or(0)
+      style: primary
+      start: 0
+      end: 18
+    - source: unwrap_or
+      style: secondary
+      start: 6
+      end: 15
+    - source: value.unwrap_or
+      style: secondary
+      start: 0
+      end: 15
+  value.unwrap_or_default():
+    labels:
+    - source: value.unwrap_or_default()
+      style: primary
+      start: 0
+      end: 25
+    - source: unwrap_or_default
+      style: secondary
+      start: 6
+      end: 23
+    - source: value.unwrap_or_default
+      style: secondary
+      start: 0
+      end: 23
+  "value.unwrap_or_else(|_| { tracing::warn!(\"fell back\"); unreachable!() })":
+    labels:
+    - source: value.unwrap_or_else(|_| { tracing::warn!("fell back"); unreachable!() })
+      style: primary
+      start: 0
+      end: 73
+    - source: unwrap_or_else
+      style: secondary
+      start: 6
+      end: 20
+    - source: value.unwrap_or_else
+      style: secondary
+      start: 0
+      end: 20
+  "value.unwrap_or_else(|error| panic!(\"{error}\"))":
+    labels:
+    - source: value.unwrap_or_else(|error| panic!("{error}"))
+      style: primary
+      start: 0
+      end: 47
+    - source: unwrap_or_else
+      style: secondary
+      start: 6
+      end: 20
+    - source: value.unwrap_or_else
+      style: secondary
+      start: 0
+      end: 20
+  value.unwrap_or_else(|| 0):
+    labels:
+    - source: value.unwrap_or_else(|| 0)
+      style: primary
+      start: 0
+      end: 26
+    - source: unwrap_or_else
+      style: secondary
+      start: 6
+      end: 20
+    - source: value.unwrap_or_else
+      style: secondary
+      start: 0
+      end: 20

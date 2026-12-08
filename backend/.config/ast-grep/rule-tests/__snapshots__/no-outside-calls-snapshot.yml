@@ -1,0 +1,2180 @@
+id: no-outside-calls
+snapshots:
+  "#![allow(clippy::disallowed_methods)]":
+    labels:
+    - source: allow(clippy::disallowed_methods)
+      style: primary
+      start: 3
+      end: 36
+    - source: allow
+      style: secondary
+      start: 3
+      end: 8
+    - source: (clippy::disallowed_methods)
+      style: secondary
+      start: 8
+      end: 36
+  "#[allow(clippy::all, reason = \"x\")] fn f() {}":
+    labels:
+    - source: allow(clippy::all, reason = "x")
+      style: primary
+      start: 2
+      end: 34
+    - source: allow
+      style: secondary
+      start: 2
+      end: 7
+    - source: (clippy::all, reason = "x")
+      style: secondary
+      start: 7
+      end: 34
+  "#[allow(clippy::default, reason = \"x\")] fn f() {}":
+    labels:
+    - source: allow(clippy::default, reason = "x")
+      style: primary
+      start: 2
+      end: 38
+    - source: allow
+      style: secondary
+      start: 2
+      end: 7
+    - source: (clippy::default, reason = "x")
+      style: secondary
+      start: 7
+      end: 38
+  "#[allow(clippy::disallowed_methods, reason = \"x\")] fn f() {}":
+    labels:
+    - source: allow(clippy::disallowed_methods, reason = "x")
+      style: primary
+      start: 2
+      end: 49
+    - source: allow
+      style: secondary
+      start: 2
+      end: 7
+    - source: (clippy::disallowed_methods, reason = "x")
+      style: secondary
+      start: 7
+      end: 49
+  "#[allow(clippy::style, reason = \"x\")] fn f() {}":
+    labels:
+    - source: allow(clippy::style, reason = "x")
+      style: primary
+      start: 2
+      end: 36
+    - source: allow
+      style: secondary
+      start: 2
+      end: 7
+    - source: (clippy::style, reason = "x")
+      style: secondary
+      start: 7
+      end: 36
+  "#[allow(dead_code)]\n#[cfg(test)]\nmod reqwest {}\nfn calls() { reqwest::get(u); }\n":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 61
+      end: 68
+    - source: reqwest::get
+      style: secondary
+      start: 61
+      end: 73
+  "#[allow(warnings)] fn f() {}":
+    labels:
+    - source: allow(warnings)
+      style: primary
+      start: 2
+      end: 17
+    - source: allow
+      style: secondary
+      start: 2
+      end: 7
+    - source: (warnings)
+      style: secondary
+      start: 7
+      end: 17
+  "#[cfg(test)]\n#[allow(dead_code)]\nmod reqwest {}\nfn calls() { reqwest::get(u); }\n":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 61
+      end: 68
+    - source: reqwest::get
+      style: secondary
+      start: 61
+      end: 73
+  "#[cfg(unix)]\nmod reqwest {}\nfn calls() { reqwest::get(u); }\n":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 41
+      end: 48
+    - source: reqwest::get
+      style: secondary
+      start: 41
+      end: 53
+  "#[cfg(unix)] mod unix { fn runs() { std::process::Command::new(\"curl\"); } }":
+    labels:
+    - source: std::process
+      style: primary
+      start: 36
+      end: 48
+    - source: std
+      style: secondary
+      start: 36
+      end: 39
+    - source: process
+      style: secondary
+      start: 41
+      end: 48
+  "#[cfg_attr(all(), allow(clippy::disallowed_methods))] fn f() {}":
+    labels:
+    - source: cfg_attr(all(), allow(clippy::disallowed_methods))
+      style: primary
+      start: 2
+      end: 52
+    - source: cfg_attr
+      style: secondary
+      start: 2
+      end: 10
+    - source: (all(), allow(clippy::disallowed_methods))
+      style: secondary
+      start: 10
+      end: 52
+  "#[cfg_attr(all(), allow(clippy::style))] fn f() {}":
+    labels:
+    - source: cfg_attr(all(), allow(clippy::style))
+      style: primary
+      start: 2
+      end: 39
+    - source: cfg_attr
+      style: secondary
+      start: 2
+      end: 10
+    - source: (all(), allow(clippy::style))
+      style: secondary
+      start: 10
+      end: 39
+  "#[cfg_attr(all(), allow(dead_code))]\nmod reqwest {}\nfn calls() { reqwest::get(u); }\n":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 65
+      end: 72
+    - source: reqwest::get
+      style: secondary
+      start: 65
+      end: 77
+  "#[cfg_attr(all(), cfg_attr(all(), path = \"../commands.rs\"))] mod sneaky;":
+    labels:
+    - source: cfg_attr(all(), cfg_attr(all(), path = "../commands.rs"))
+      style: primary
+      start: 2
+      end: 59
+    - source: cfg_attr
+      style: secondary
+      start: 2
+      end: 10
+    - source: path
+      style: secondary
+      start: 34
+      end: 38
+    - source: (all(), cfg_attr(all(), path = "../commands.rs"))
+      style: secondary
+      start: 10
+      end: 59
+  "#[cfg_attr(all(), path = \"../commands.rs\")] mod sneaky;":
+    labels:
+    - source: cfg_attr(all(), path = "../commands.rs")
+      style: primary
+      start: 2
+      end: 42
+    - source: cfg_attr
+      style: secondary
+      start: 2
+      end: 10
+    - source: path
+      style: secondary
+      start: 18
+      end: 22
+    - source: (all(), path = "../commands.rs")
+      style: secondary
+      start: 10
+      end: 42
+  "#[expect(clippy::default, reason = \"x\")] fn f() {}":
+    labels:
+    - source: expect(clippy::default, reason = "x")
+      style: primary
+      start: 2
+      end: 39
+    - source: expect
+      style: secondary
+      start: 2
+      end: 8
+    - source: (clippy::default, reason = "x")
+      style: secondary
+      start: 8
+      end: 39
+  "#[expect(clippy::disallowed_types, reason = \"x\")] fn f() {}":
+    labels:
+    - source: expect(clippy::disallowed_types, reason = "x")
+      style: primary
+      start: 2
+      end: 48
+    - source: expect
+      style: secondary
+      start: 2
+      end: 8
+    - source: (clippy::disallowed_types, reason = "x")
+      style: secondary
+      start: 8
+      end: 48
+  "#[expect(clippy::style, reason = \"x\")] fn f() {}":
+    labels:
+    - source: expect(clippy::style, reason = "x")
+      style: primary
+      start: 2
+      end: 37
+    - source: expect
+      style: secondary
+      start: 2
+      end: 8
+    - source: (clippy::style, reason = "x")
+      style: secondary
+      start: 8
+      end: 37
+  "#[path = \"../commands.rs\"] mod sneaky;":
+    labels:
+    - source: path = "../commands.rs"
+      style: primary
+      start: 2
+      end: 25
+    - source: path
+      style: secondary
+      start: 2
+      end: 6
+    - source: "\"../commands.rs\""
+      style: secondary
+      start: 9
+      end: 25
+  "async fn alias() { type L = tokio::net::TcpListener; L::bind(\"0.0.0.0:0\").await; }":
+    labels:
+    - source: tokio::net::TcpListener
+      style: primary
+      start: 28
+      end: 51
+    - source: tokio
+      style: secondary
+      start: 28
+      end: 33
+    - source: net
+      style: secondary
+      start: 35
+      end: 38
+    - source: tokio::net
+      style: secondary
+      start: 28
+      end: 38
+  "async fn alias() { type S = tokio::net::TcpStream; S::connect(\"127.0.0.1:1\").await; }":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 28
+      end: 38
+    - source: tokio
+      style: secondary
+      start: 28
+      end: 33
+    - source: net
+      style: secondary
+      start: 35
+      end: 38
+  "async fn binds() { tokio::net::TcpListener::bind(\"0.0.0.0:0\").await; }":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 19
+      end: 29
+    - source: tokio
+      style: secondary
+      start: 19
+      end: 24
+    - source: net
+      style: secondary
+      start: 26
+      end: 29
+  "async fn calls() { reqwest::get(\"https://example.com\").await; }":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 19
+      end: 26
+    - source: reqwest::get
+      style: secondary
+      start: 19
+      end: 31
+  "async fn calls() { tokio::net::TcpStream::connect(\"127.0.0.1:1\").await; }":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 19
+      end: 29
+    - source: tokio
+      style: secondary
+      start: 19
+      end: 24
+    - source: net
+      style: secondary
+      start: 26
+      end: 29
+  "async fn dials() { tonic::transport::Channel::from_static(\"http://a\").connect().await; }":
+    labels:
+    - source: tonic::transport
+      style: primary
+      start: 19
+      end: 35
+    - source: tonic
+      style: secondary
+      start: 19
+      end: 24
+    - source: transport
+      style: secondary
+      start: 26
+      end: 35
+  "async fn dials() { tonic::transport::Endpoint::from_static(\"http://example.com\"); }":
+    labels:
+    - source: tonic::transport
+      style: primary
+      start: 19
+      end: 35
+    - source: tonic
+      style: secondary
+      start: 19
+      end: 24
+    - source: transport
+      style: secondary
+      start: 26
+      end: 35
+  "async fn looks_up() { tokio::net::lookup_host(\"example.com:443\").await; }":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 22
+      end: 32
+    - source: tokio
+      style: secondary
+      start: 22
+      end: 27
+    - source: net
+      style: secondary
+      start: 29
+      end: 32
+  "async fn qualified() { <tokio::net::TcpStream>::connect(\"127.0.0.1:1\").await; }":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 24
+      end: 34
+    - source: tokio
+      style: secondary
+      start: 24
+      end: 29
+    - source: net
+      style: secondary
+      start: 31
+      end: 34
+  "async fn reads() { tokio::fs::read(\"/etc/hosts\").await; }":
+    labels:
+    - source: tokio::fs
+      style: primary
+      start: 19
+      end: 28
+    - source: tokio
+      style: secondary
+      start: 19
+      end: 24
+    - source: fs
+      style: secondary
+      start: 26
+      end: 28
+  "async fn runs() { tokio::process::Command::new(\"curl\").status().await; }":
+    labels:
+    - source: tokio::process
+      style: primary
+      start: 18
+      end: 32
+    - source: tokio
+      style: secondary
+      start: 18
+      end: 23
+    - source: process
+      style: secondary
+      start: 25
+      end: 32
+  "async fn sends() { tokio::net::UdpSocket::bind(\"0.0.0.0:0\").await; }":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 19
+      end: 29
+    - source: tokio
+      style: secondary
+      start: 19
+      end: 24
+    - source: net
+      style: secondary
+      start: 26
+      end: 29
+  "async fn serve(listener: tokio::net::TcpListener) {}":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 25
+      end: 35
+    - source: tokio
+      style: secondary
+      start: 25
+      end: 30
+    - source: net
+      style: secondary
+      start: 32
+      end: 35
+  "async fn serves(l: L, r: axum::Router) { axum::serve(l, r).await; }":
+    labels:
+    - source: axum::serve
+      style: primary
+      start: 41
+      end: 52
+    - source: axum
+      style: secondary
+      start: 41
+      end: 45
+    - source: serve
+      style: secondary
+      start: 47
+      end: 52
+  "async fn sig() { tokio::signal::ctrl_c().await; }":
+    labels:
+    - source: tokio::signal
+      style: primary
+      start: 17
+      end: 30
+    - source: tokio
+      style: secondary
+      start: 17
+      end: 22
+    - source: signal
+      style: secondary
+      start: 24
+      end: 30
+  "async fn test_db() { database::testing::test_database().await; }":
+    labels:
+    - source: database::testing
+      style: primary
+      start: 21
+      end: 38
+    - source: database
+      style: secondary
+      start: 21
+      end: 29
+    - source: testing
+      style: secondary
+      start: 31
+      end: 38
+  "async fn unix() { tokio::net::UnixStream::connect(\"/run/socket\").await; }":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 18
+      end: 28
+    - source: tokio
+      style: secondary
+      start: 18
+      end: 23
+    - source: net
+      style: secondary
+      start: 25
+      end: 28
+  extern crate reqwest;:
+    labels:
+    - source: extern crate reqwest;
+      style: primary
+      start: 0
+      end: 21
+  extern crate std as s;:
+    labels:
+    - source: extern crate std as s;
+      style: primary
+      start: 0
+      end: 22
+  "fn binds() { tonic::transport::server::TcpIncoming::bind(\"0.0.0.0:0\"); }":
+    labels:
+    - source: tonic::transport
+      style: primary
+      start: 13
+      end: 29
+    - source: tonic
+      style: secondary
+      start: 13
+      end: 18
+    - source: transport
+      style: secondary
+      start: 20
+      end: 29
+  "fn calls() { ::reqwest::get(\"https://example.com\"); }":
+    labels:
+    - source: "::reqwest"
+      style: primary
+      start: 13
+      end: 22
+  "fn calls() { r#reqwest::get(\"https://example.com\"); }":
+    labels:
+    - source: r#reqwest
+      style: primary
+      start: 13
+      end: 22
+    - source: r#reqwest::get
+      style: secondary
+      start: 13
+      end: 27
+  "fn calls() { std::net::TcpStream::connect(\"127.0.0.1:1\"); }":
+    labels:
+    - source: std::net::TcpStream
+      style: primary
+      start: 13
+      end: 32
+    - source: std
+      style: secondary
+      start: 13
+      end: 16
+    - source: net
+      style: secondary
+      start: 18
+      end: 21
+    - source: std::net
+      style: secondary
+      start: 13
+      end: 21
+  "fn calls() { tokio::spawn(async { hyper::client::conn::http1::handshake(io).await }); }":
+    labels:
+    - source: hyper
+      style: primary
+      start: 34
+      end: 39
+    - source: hyper::client
+      style: secondary
+      start: 34
+      end: 47
+  "fn db(_: &database::Database) {}":
+    labels:
+    - source: database::Database
+      style: primary
+      start: 10
+      end: 28
+    - source: database
+      style: secondary
+      start: 10
+      end: 18
+    - source: Database
+      style: secondary
+      start: 20
+      end: 28
+  "fn db(_: &database_runtime::Database) {}":
+    labels:
+    - source: database_runtime
+      style: primary
+      start: 10
+      end: 26
+    - source: database_runtime::Database
+      style: secondary
+      start: 10
+      end: 36
+  "fn delivers() { <Created as crate::outbox::Outside>::handle(context, id, created); }":
+    labels:
+    - source: crate::outbox::Outside
+      style: primary
+      start: 28
+      end: 50
+    - source: Outside
+      style: secondary
+      start: 43
+      end: 50
+    - source: outbox
+      style: secondary
+      start: 35
+      end: 41
+    - source: crate::outbox
+      style: secondary
+      start: 28
+      end: 41
+  "fn delivers() { crate::outbox::Outside::handle(c, i, m); }":
+    labels:
+    - source: crate::outbox::Outside
+      style: primary
+      start: 16
+      end: 38
+    - source: Outside
+      style: secondary
+      start: 31
+      end: 38
+    - source: outbox
+      style: secondary
+      start: 23
+      end: 29
+    - source: crate::outbox
+      style: secondary
+      start: 16
+      end: 29
+  "fn delivers() { scaffold::outbox::Outside::handle(c, i, m); }":
+    labels:
+    - source: scaffold::outbox::Outside
+      style: primary
+      start: 16
+      end: 41
+    - source: Outside
+      style: secondary
+      start: 34
+      end: 41
+    - source: outbox
+      style: secondary
+      start: 26
+      end: 32
+    - source: scaffold::outbox
+      style: secondary
+      start: 16
+      end: 32
+  "fn dir() { std::env::current_dir(); }":
+    labels:
+    - source: std::env
+      style: primary
+      start: 11
+      end: 19
+    - source: std
+      style: secondary
+      start: 11
+      end: 14
+    - source: env
+      style: secondary
+      start: 16
+      end: 19
+  "fn exports() { telemetry::init(settings); }":
+    labels:
+    - source: telemetry::init
+      style: primary
+      start: 15
+      end: 30
+    - source: telemetry
+      style: secondary
+      start: 15
+      end: 24
+    - source: init
+      style: secondary
+      start: 26
+      end: 30
+  "fn f() { crate::cron::Cron::new({ std::process::Command::new(\"c\"); \"k\" }, d, d, j); }":
+    labels:
+    - source: std::process
+      style: primary
+      start: 34
+      end: 46
+    - source: std
+      style: secondary
+      start: 34
+      end: 37
+    - source: process
+      style: secondary
+      start: 39
+      end: 46
+  "fn f() { struct Cron; impl Cron { fn new<T>(x: T) {} } Cron::new(reqwest::get(u)); }":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 65
+      end: 72
+    - source: reqwest::get
+      style: secondary
+      start: 65
+      end: 77
+  "fn grpc() -> tonic::client::Grpc<Channel> { todo!() }":
+    labels:
+    - source: tonic::client
+      style: primary
+      start: 13
+      end: 26
+    - source: tonic
+      style: secondary
+      start: 13
+      end: 18
+    - source: client
+      style: secondary
+      start: 20
+      end: 26
+  "fn helper() { crate::outside::send(); }":
+    labels:
+    - source: crate::outside
+      style: primary
+      start: 14
+      end: 28
+    - source: crate
+      style: secondary
+      start: 14
+      end: 19
+  "fn helper() { scaffold::outbox::run(); }":
+    labels:
+    - source: scaffold
+      style: primary
+      start: 14
+      end: 22
+    - source: scaffold::outbox
+      style: secondary
+      start: 14
+      end: 30
+  "fn helper() { scaffold::outside::send(); }":
+    labels:
+    - source: scaffold::outside
+      style: primary
+      start: 14
+      end: 31
+    - source: scaffold
+      style: secondary
+      start: 14
+      end: 22
+  "fn helper() { super::commands::admin_create(s); }":
+    labels:
+    - source: super
+      style: primary
+      start: 14
+      end: 19
+    - source: super::commands
+      style: secondary
+      start: 14
+      end: 29
+  "fn helper() { super::super::environment::Settings::read(); }":
+    labels:
+    - source: super
+      style: primary
+      start: 14
+      end: 19
+    - source: super::super
+      style: secondary
+      start: 14
+      end: 26
+  "fn holds(_: telemetry::Telemetry) {}":
+    labels:
+    - source: telemetry::Telemetry
+      style: primary
+      start: 12
+      end: 32
+    - source: telemetry
+      style: secondary
+      start: 12
+      end: 21
+    - source: Telemetry
+      style: secondary
+      start: 23
+      end: 32
+  "fn incoming(l: L) { tonic::transport::server::TcpIncoming::from(l); }":
+    labels:
+    - source: tonic::transport
+      style: primary
+      start: 20
+      end: 36
+    - source: tonic
+      style: secondary
+      start: 20
+      end: 25
+    - source: transport
+      style: secondary
+      start: 27
+      end: 36
+  "fn joined() { tokio::join!(write(), ::reqwest::get(u)); }":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 38
+      end: 45
+    - source: (write(), ::reqwest::get(u))
+      style: secondary
+      start: 26
+      end: 54
+    - source: "::"
+      style: secondary
+      start: 36
+      end: 38
+  "fn joined() { tokio::join!(write(), ::std::process::Command::new(\"curl\")); }":
+    labels:
+    - source: std
+      style: primary
+      start: 38
+      end: 41
+    - source: (write(), ::std::process::Command::new("curl"))
+      style: secondary
+      start: 26
+      end: 73
+    - source: "::"
+      style: secondary
+      start: 36
+      end: 38
+  "fn joined() { tokio::join!(write(), <tokio::net::TcpListener>::bind(\"0.0.0.0:0\")); }":
+    labels:
+    - source: net
+      style: primary
+      start: 44
+      end: 47
+    - source: (write(), <tokio::net::TcpListener>::bind("0.0.0.0:0"))
+      style: secondary
+      start: 26
+      end: 81
+    - source: (write(), <tokio::net::TcpListener>::bind("0.0.0.0:0"))
+      style: secondary
+      start: 26
+      end: 81
+    - source: tokio
+      style: secondary
+      start: 37
+      end: 42
+    - source: "::"
+      style: secondary
+      start: 42
+      end: 44
+  "fn joined() { tokio::join!(write(), <tokio::net::TcpStream>::connect(\"127.0.0.1:1\")); }":
+    labels:
+    - source: net
+      style: primary
+      start: 44
+      end: 47
+    - source: (write(), <tokio::net::TcpStream>::connect("127.0.0.1:1"))
+      style: secondary
+      start: 26
+      end: 84
+    - source: (write(), <tokio::net::TcpStream>::connect("127.0.0.1:1"))
+      style: secondary
+      start: 26
+      end: 84
+    - source: tokio
+      style: secondary
+      start: 37
+      end: 42
+    - source: "::"
+      style: secondary
+      start: 42
+      end: 44
+  "fn joined() { tokio::join!(write(), axum::serve(l, r)); }":
+    labels:
+    - source: serve
+      style: primary
+      start: 42
+      end: 47
+    - source: (write(), axum::serve(l, r))
+      style: secondary
+      start: 26
+      end: 54
+    - source: (write(), axum::serve(l, r))
+      style: secondary
+      start: 26
+      end: 54
+    - source: axum
+      style: secondary
+      start: 36
+      end: 40
+    - source: "::"
+      style: secondary
+      start: 40
+      end: 42
+  "fn joined() { tokio::join!(write(), crate::outbox::Outside::handle(c, i, m)); }":
+    labels:
+    - source: Outside
+      style: primary
+      start: 51
+      end: 58
+    - source: (write(), crate::outbox::Outside::handle(c, i, m))
+      style: secondary
+      start: 26
+      end: 76
+    - source: outbox
+      style: secondary
+      start: 43
+      end: 49
+    - source: "::"
+      style: secondary
+      start: 49
+      end: 51
+  "fn joined() { tokio::join!(write(), crate::outside::send()); }":
+    labels:
+    - source: outside
+      style: primary
+      start: 43
+      end: 50
+    - source: (write(), crate::outside::send())
+      style: secondary
+      start: 26
+      end: 59
+    - source: (write(), crate::outside::send())
+      style: secondary
+      start: 26
+      end: 59
+    - source: crate
+      style: secondary
+      start: 36
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "fn joined() { tokio::join!(write(), database::Database::build(u, c, w)); }":
+    labels:
+    - source: Database
+      style: primary
+      start: 46
+      end: 54
+    - source: (write(), database::Database::build(u, c, w))
+      style: secondary
+      start: 26
+      end: 71
+    - source: (write(), database::Database::build(u, c, w))
+      style: secondary
+      start: 26
+      end: 71
+    - source: database
+      style: secondary
+      start: 36
+      end: 44
+    - source: "::"
+      style: secondary
+      start: 44
+      end: 46
+  "fn joined() { tokio::join!(write(), database::listen::Listener::next(l)); }":
+    labels:
+    - source: Listener
+      style: primary
+      start: 54
+      end: 62
+    - source: (write(), database::listen::Listener::next(l))
+      style: secondary
+      start: 26
+      end: 72
+    - source: (write(), database::listen::Listener::next(l))
+      style: secondary
+      start: 26
+      end: 72
+    - source: database
+      style: secondary
+      start: 36
+      end: 44
+    - source: "::"
+      style: secondary
+      start: 44
+      end: 46
+    - source: listen
+      style: secondary
+      start: 46
+      end: 52
+    - source: "::"
+      style: secondary
+      start: 52
+      end: 54
+  "fn joined() { tokio::join!(write(), database::lock::Lock::Leader); }":
+    labels:
+    - source: lock
+      style: primary
+      start: 46
+      end: 50
+    - source: (write(), database::lock::Lock::Leader)
+      style: secondary
+      start: 26
+      end: 65
+    - source: (write(), database::lock::Lock::Leader)
+      style: secondary
+      start: 26
+      end: 65
+    - source: database
+      style: secondary
+      start: 36
+      end: 44
+    - source: "::"
+      style: secondary
+      start: 44
+      end: 46
+  "fn joined() { tokio::join!(write(), database::testing::test_database()); }":
+    labels:
+    - source: testing
+      style: primary
+      start: 46
+      end: 53
+    - source: (write(), database::testing::test_database())
+      style: secondary
+      start: 26
+      end: 71
+    - source: (write(), database::testing::test_database())
+      style: secondary
+      start: 26
+      end: 71
+    - source: database
+      style: secondary
+      start: 36
+      end: 44
+    - source: "::"
+      style: secondary
+      start: 44
+      end: 46
+  "fn joined() { tokio::join!(write(), database_runtime::Database::build(u, c, w)); }":
+    labels:
+    - source: database_runtime
+      style: primary
+      start: 36
+      end: 52
+    - source: (write(), database_runtime::Database::build(u, c, w))
+      style: secondary
+      start: 26
+      end: 79
+    - source: Database
+      style: secondary
+      start: 54
+      end: 62
+    - source: "::"
+      style: secondary
+      start: 52
+      end: 54
+  "fn joined() { tokio::join!(write(), r#reqwest::get(u)); }":
+    labels:
+    - source: r#reqwest
+      style: primary
+      start: 36
+      end: 45
+    - source: (write(), r#reqwest::get(u))
+      style: secondary
+      start: 26
+      end: 54
+    - source: "::"
+      style: secondary
+      start: 45
+      end: 47
+  "fn joined() { tokio::join!(write(), std::env::current_dir()); }":
+    labels:
+    - source: env
+      style: primary
+      start: 41
+      end: 44
+    - source: (write(), std::env::current_dir())
+      style: secondary
+      start: 26
+      end: 60
+    - source: (write(), std::env::current_dir())
+      style: secondary
+      start: 26
+      end: 60
+    - source: std
+      style: secondary
+      start: 36
+      end: 39
+    - source: "::"
+      style: secondary
+      start: 39
+      end: 41
+  "fn joined() { tokio::join!(write(), std::io::pipe()); }":
+    labels:
+    - source: pipe
+      style: primary
+      start: 45
+      end: 49
+    - source: (write(), std::io::pipe())
+      style: secondary
+      start: 26
+      end: 52
+    - source: (write(), std::io::pipe())
+      style: secondary
+      start: 26
+      end: 52
+    - source: std
+      style: secondary
+      start: 36
+      end: 39
+    - source: "::"
+      style: secondary
+      start: 39
+      end: 41
+    - source: io
+      style: secondary
+      start: 41
+      end: 43
+    - source: "::"
+      style: secondary
+      start: 43
+      end: 45
+  "fn joined() { tokio::join!(write(), std::io::stdin()); }":
+    labels:
+    - source: stdin
+      style: primary
+      start: 45
+      end: 50
+    - source: (write(), std::io::stdin())
+      style: secondary
+      start: 26
+      end: 53
+    - source: (write(), std::io::stdin())
+      style: secondary
+      start: 26
+      end: 53
+    - source: std
+      style: secondary
+      start: 36
+      end: 39
+    - source: "::"
+      style: secondary
+      start: 39
+      end: 41
+    - source: io
+      style: secondary
+      start: 41
+      end: 43
+    - source: "::"
+      style: secondary
+      start: 43
+      end: 45
+  "fn joined() { tokio::join!(write(), std::net::TcpStream::connect(\"127.0.0.1:1\")); }":
+    labels:
+    - source: TcpStream
+      style: primary
+      start: 46
+      end: 55
+    - source: (write(), std::net::TcpStream::connect("127.0.0.1:1"))
+      style: secondary
+      start: 26
+      end: 80
+    - source: (write(), std::net::TcpStream::connect("127.0.0.1:1"))
+      style: secondary
+      start: 26
+      end: 80
+    - source: std
+      style: secondary
+      start: 36
+      end: 39
+    - source: "::"
+      style: secondary
+      start: 39
+      end: 41
+    - source: net
+      style: secondary
+      start: 41
+      end: 44
+    - source: "::"
+      style: secondary
+      start: 44
+      end: 46
+  "fn joined() { tokio::join!(write(), std::path::Path::new(\"/etc/hosts\").metadata()); }":
+    labels:
+    - source: path
+      style: primary
+      start: 41
+      end: 45
+    - source: (write(), std::path::Path::new("/etc/hosts").metadata())
+      style: secondary
+      start: 26
+      end: 82
+    - source: (write(), std::path::Path::new("/etc/hosts").metadata())
+      style: secondary
+      start: 26
+      end: 82
+    - source: std
+      style: secondary
+      start: 36
+      end: 39
+    - source: "::"
+      style: secondary
+      start: 39
+      end: 41
+  "fn joined() { tokio::join!(write(), super::commands::admin_create(s)); }":
+    labels:
+    - source: super
+      style: primary
+      start: 36
+      end: 41
+    - source: (write(), super::commands::admin_create(s))
+      style: secondary
+      start: 26
+      end: 69
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "fn joined() { tokio::join!(write(), telemetry::Telemetry::shutdown(t, d)); }":
+    labels:
+    - source: Telemetry
+      style: primary
+      start: 47
+      end: 56
+    - source: (write(), telemetry::Telemetry::shutdown(t, d))
+      style: secondary
+      start: 26
+      end: 73
+    - source: (write(), telemetry::Telemetry::shutdown(t, d))
+      style: secondary
+      start: 26
+      end: 73
+    - source: telemetry
+      style: secondary
+      start: 36
+      end: 45
+    - source: "::"
+      style: secondary
+      start: 45
+      end: 47
+  "fn joined() { tokio::join!(write(), telemetry::init(settings)); }":
+    labels:
+    - source: init
+      style: primary
+      start: 47
+      end: 51
+    - source: (write(), telemetry::init(settings))
+      style: secondary
+      start: 26
+      end: 62
+    - source: (write(), telemetry::init(settings))
+      style: secondary
+      start: 26
+      end: 62
+    - source: telemetry
+      style: secondary
+      start: 36
+      end: 45
+    - source: "::"
+      style: secondary
+      start: 45
+      end: 47
+  "fn joined() { tokio::join!(write(), tokio::net::TcpListener::bind(\"0.0.0.0:0\")); }":
+    labels:
+    - source: net
+      style: primary
+      start: 43
+      end: 46
+    - source: (write(), tokio::net::TcpListener::bind("0.0.0.0:0"))
+      style: secondary
+      start: 26
+      end: 79
+    - source: (write(), tokio::net::TcpListener::bind("0.0.0.0:0"))
+      style: secondary
+      start: 26
+      end: 79
+    - source: tokio
+      style: secondary
+      start: 36
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "fn joined() { tokio::join!(write(), tokio::net::TcpStream::connect(\"127.0.0.1:1\")); }":
+    labels:
+    - source: net
+      style: primary
+      start: 43
+      end: 46
+    - source: (write(), tokio::net::TcpStream::connect("127.0.0.1:1"))
+      style: secondary
+      start: 26
+      end: 82
+    - source: (write(), tokio::net::TcpStream::connect("127.0.0.1:1"))
+      style: secondary
+      start: 26
+      end: 82
+    - source: tokio
+      style: secondary
+      start: 36
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "fn joined() { tokio::join!(write(), tokio::process::Command::new(\"curl\").status()); }":
+    labels:
+    - source: process
+      style: primary
+      start: 43
+      end: 50
+    - source: (write(), tokio::process::Command::new("curl").status())
+      style: secondary
+      start: 26
+      end: 82
+    - source: (write(), tokio::process::Command::new("curl").status())
+      style: secondary
+      start: 26
+      end: 82
+    - source: tokio
+      style: secondary
+      start: 36
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "fn joined() { tokio::join!(write(), tokio::signal::ctrl_c()); }":
+    labels:
+    - source: signal
+      style: primary
+      start: 43
+      end: 49
+    - source: (write(), tokio::signal::ctrl_c())
+      style: secondary
+      start: 26
+      end: 60
+    - source: (write(), tokio::signal::ctrl_c())
+      style: secondary
+      start: 26
+      end: 60
+    - source: tokio
+      style: secondary
+      start: 36
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "fn joined() { tokio::join!(write(), tonic::client::Grpc::new(channel)); }":
+    labels:
+    - source: client
+      style: primary
+      start: 43
+      end: 49
+    - source: (write(), tonic::client::Grpc::new(channel))
+      style: secondary
+      start: 26
+      end: 70
+    - source: (write(), tonic::client::Grpc::new(channel))
+      style: secondary
+      start: 26
+      end: 70
+    - source: tonic
+      style: secondary
+      start: 36
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "fn joined() { tokio::join!(write(), tonic::transport::Channel::from_static(\"http://a\")); }":
+    labels:
+    - source: transport
+      style: primary
+      start: 43
+      end: 52
+    - source: (write(), tonic::transport::Channel::from_static("http://a"))
+      style: secondary
+      start: 26
+      end: 87
+    - source: (write(), tonic::transport::Channel::from_static("http://a"))
+      style: secondary
+      start: 26
+      end: 87
+    - source: tonic
+      style: secondary
+      start: 36
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "fn joined() { tokio::join!(write(), tonic::transport::server::TcpIncoming::bind(a)); }":
+    labels:
+    - source: transport
+      style: primary
+      start: 43
+      end: 52
+    - source: (write(), tonic::transport::server::TcpIncoming::bind(a))
+      style: secondary
+      start: 26
+      end: 83
+    - source: (write(), tonic::transport::server::TcpIncoming::bind(a))
+      style: secondary
+      start: 26
+      end: 83
+    - source: tonic
+      style: secondary
+      start: 36
+      end: 41
+    - source: "::"
+      style: secondary
+      start: 41
+      end: 43
+  "fn joined() { tokio::try_join!(write(), reqwest::get(\"https://example.com\")); }":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 40
+      end: 47
+    - source: (write(), reqwest::get("https://example.com"))
+      style: secondary
+      start: 30
+      end: 76
+    - source: get
+      style: secondary
+      start: 49
+      end: 52
+    - source: "::"
+      style: secondary
+      start: 47
+      end: 49
+  "fn listen(_: database::listen::Listener) {}":
+    labels:
+    - source: database::listen::Listener
+      style: primary
+      start: 13
+      end: 39
+    - source: database
+      style: secondary
+      start: 13
+      end: 21
+    - source: listen
+      style: secondary
+      start: 23
+      end: 29
+    - source: database::listen
+      style: secondary
+      start: 13
+      end: 29
+    - source: Listener
+      style: secondary
+      start: 31
+      end: 39
+  "fn listen(_: database_runtime::listen::Listener) {}":
+    labels:
+    - source: database_runtime
+      style: primary
+      start: 13
+      end: 29
+    - source: database_runtime::listen
+      style: secondary
+      start: 13
+      end: 37
+  "fn lock(_: database::lock::Lock) {}":
+    labels:
+    - source: database::lock
+      style: primary
+      start: 11
+      end: 25
+    - source: database
+      style: secondary
+      start: 11
+      end: 19
+    - source: lock
+      style: secondary
+      start: 21
+      end: 25
+  "fn lock(_: database_runtime::lock::Lock) {}":
+    labels:
+    - source: database_runtime
+      style: primary
+      start: 11
+      end: 27
+    - source: database_runtime::lock
+      style: secondary
+      start: 11
+      end: 33
+  "fn m() { macro_rules! k { ($t:tt) => { $t }; } k!({ use std::process::Command; }); }":
+    labels:
+    - source: "{ use std::process::Command; }"
+      style: primary
+      start: 50
+      end: 80
+    - source: use
+      style: secondary
+      start: 52
+      end: 55
+  "fn m() { tokio::join!(write(), extern crate reqwest); }":
+    labels:
+    - source: (write(), extern crate reqwest)
+      style: primary
+      start: 21
+      end: 52
+    - source: crate
+      style: secondary
+      start: 38
+      end: 43
+    - source: extern
+      style: secondary
+      start: 31
+      end: 37
+  "fn m() { tokio::join!(write(), include!(\"../commands.rs\")); }":
+    labels:
+    - source: include
+      style: primary
+      start: 31
+      end: 38
+    - source: (write(), include!("../commands.rs"))
+      style: secondary
+      start: 21
+      end: 58
+    - source: "!"
+      style: secondary
+      start: 38
+      end: 39
+  "fn m() { tokio::join!(write(), reqwest::{get}); }":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 31
+      end: 38
+    - source: (write(), reqwest::{get})
+      style: secondary
+      start: 21
+      end: 46
+    - source: "{get}"
+      style: secondary
+      start: 40
+      end: 45
+    - source: "::"
+      style: secondary
+      start: 38
+      end: 40
+  "fn m() { tokio::join!(write(), std::{process::Command}); }":
+    labels:
+    - source: "{process::Command}"
+      style: primary
+      start: 36
+      end: 54
+    - source: "::"
+      style: secondary
+      start: 34
+      end: 36
+  "fn opens_pipe() { let _ = std::io::pipe(); }":
+    labels:
+    - source: std::io::pipe
+      style: primary
+      start: 26
+      end: 39
+    - source: std
+      style: secondary
+      start: 26
+      end: 29
+    - source: io
+      style: secondary
+      start: 31
+      end: 33
+    - source: std::io
+      style: secondary
+      start: 26
+      end: 33
+    - source: pipe
+      style: secondary
+      start: 35
+      end: 39
+  "fn reads() { std::fs::read(\"/etc/hosts\"); }":
+    labels:
+    - source: std::fs
+      style: primary
+      start: 13
+      end: 20
+    - source: std
+      style: secondary
+      start: 13
+      end: 16
+    - source: fs
+      style: secondary
+      start: 18
+      end: 20
+  "fn reads_stdin() { std::io::stdin(); }":
+    labels:
+    - source: std::io::stdin
+      style: primary
+      start: 19
+      end: 33
+    - source: std
+      style: secondary
+      start: 19
+      end: 22
+    - source: io
+      style: secondary
+      start: 24
+      end: 26
+    - source: std::io
+      style: secondary
+      start: 19
+      end: 26
+    - source: stdin
+      style: secondary
+      start: 28
+      end: 33
+  "fn resolves() { std::net::ToSocketAddrs::to_socket_addrs(&(\"example.com\", 443)); }":
+    labels:
+    - source: std::net::ToSocketAddrs
+      style: primary
+      start: 16
+      end: 39
+    - source: std
+      style: secondary
+      start: 16
+      end: 19
+    - source: net
+      style: secondary
+      start: 21
+      end: 24
+    - source: std::net
+      style: secondary
+      start: 16
+      end: 24
+  "fn runs() {\n    std\n        ::process::Command::new(\"curl\");\n}\n":
+    labels:
+    - source: |-
+        std
+                ::process
+      style: primary
+      start: 16
+      end: 37
+    - source: std
+      style: secondary
+      start: 16
+      end: 19
+    - source: process
+      style: secondary
+      start: 30
+      end: 37
+  "fn runs() { ::std::process::Command::new(\"curl\").status(); }":
+    labels:
+    - source: "::std"
+      style: primary
+      start: 12
+      end: 17
+  "fn runs() { std::process::Command::new(\"curl\").status(); }":
+    labels:
+    - source: std::process
+      style: primary
+      start: 12
+      end: 24
+    - source: std
+      style: secondary
+      start: 12
+      end: 15
+    - source: process
+      style: secondary
+      start: 17
+      end: 24
+  "fn runs() { std::r#process::Command::new(\"curl\"); }":
+    labels:
+    - source: r#process
+      style: primary
+      start: 17
+      end: 26
+    - source: std::r#process
+      style: secondary
+      start: 12
+      end: 26
+  "fn sends() { std::net::UdpSocket::bind(\"0.0.0.0:0\"); }":
+    labels:
+    - source: std::net::UdpSocket
+      style: primary
+      start: 13
+      end: 32
+    - source: std
+      style: secondary
+      start: 13
+      end: 16
+    - source: net
+      style: secondary
+      start: 18
+      end: 21
+    - source: std::net
+      style: secondary
+      start: 13
+      end: 21
+  "fn server() -> tonic::transport::Server { tonic::transport::Server::builder() }":
+    labels:
+    - source: tonic::transport
+      style: primary
+      start: 15
+      end: 31
+    - source: tonic
+      style: secondary
+      start: 15
+      end: 20
+    - source: transport
+      style: secondary
+      start: 22
+      end: 31
+  "fn stats() { std::path::Path::new(\"/etc/hosts\").metadata(); }":
+    labels:
+    - source: std::path
+      style: primary
+      start: 13
+      end: 22
+    - source: std
+      style: secondary
+      start: 13
+      end: 16
+    - source: path
+      style: secondary
+      start: 18
+      end: 22
+  "fn unix() { std::os::unix::net::UnixStream::connect(\"/run/socket\"); }":
+    labels:
+    - source: std::os
+      style: primary
+      start: 12
+      end: 19
+    - source: std
+      style: secondary
+      start: 12
+      end: 15
+    - source: os
+      style: secondary
+      start: 17
+      end: 19
+  "fn writes_stderr() { std::io::stderr(); }":
+    labels:
+    - source: std::io::stderr
+      style: primary
+      start: 21
+      end: 36
+    - source: std
+      style: secondary
+      start: 21
+      end: 24
+    - source: io
+      style: secondary
+      start: 26
+      end: 28
+    - source: std::io
+      style: secondary
+      start: 21
+      end: 28
+    - source: stderr
+      style: secondary
+      start: 30
+      end: 36
+  "fn writes_stdout() { std::io::stdout(); }":
+    labels:
+    - source: std::io::stdout
+      style: primary
+      start: 21
+      end: 36
+    - source: std
+      style: secondary
+      start: 21
+      end: 24
+    - source: io
+      style: secondary
+      start: 26
+      end: 28
+    - source: std::io
+      style: secondary
+      start: 21
+      end: 28
+    - source: stdout
+      style: secondary
+      start: 30
+      end: 36
+  "impl crate::outbox::Outside for A { fn handle() { f(); } } fn f() { reqwest::get(u); }":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 68
+      end: 75
+    - source: reqwest::get
+      style: secondary
+      start: 68
+      end: 80
+  "impl crate::outbox::Outside for C { fn h() { impl S { fn b() { reqwest::get(u); } } } }":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 63
+      end: 70
+    - source: reqwest::get
+      style: secondary
+      start: 63
+      end: 75
+  include!("../commands.rs");:
+    labels:
+    - source: include!("../commands.rs")
+      style: primary
+      start: 0
+      end: 26
+    - source: include
+      style: secondary
+      start: 0
+      end: 7
+  "macro_rules! a { () => { #![allow(clippy::style)] }; } a!();":
+    labels:
+    - source: "[allow(clippy::style)]"
+      style: primary
+      start: 27
+      end: 49
+    - source: '#'
+      style: secondary
+      start: 25
+      end: 26
+    - source: "!"
+      style: secondary
+      start: 26
+      end: 27
+    - source: allow
+      style: secondary
+      start: 28
+      end: 33
+    - source: (clippy::style)
+      style: secondary
+      start: 33
+      end: 48
+  "macro_rules! a { () => { #[allow(clippy::disallowed_methods)] fn f() {} }; } a!();":
+    labels:
+    - source: "[allow(clippy::disallowed_methods)]"
+      style: primary
+      start: 26
+      end: 61
+    - source: '#'
+      style: secondary
+      start: 25
+      end: 26
+    - source: allow
+      style: secondary
+      start: 27
+      end: 32
+    - source: (clippy::disallowed_methods)
+      style: secondary
+      start: 32
+      end: 60
+  "macro_rules! m { ($c:ident) => { $c::get(\"https://example.com\") }; } fn f() { m!(reqwest); }":
+    labels:
+    - source: $c
+      style: primary
+      start: 33
+      end: 35
+    - source: "{ $c::get(\"https://example.com\") }"
+      style: secondary
+      start: 31
+      end: 65
+    - source: "::"
+      style: secondary
+      start: 35
+      end: 37
+  "macro_rules! m { ($m:ident) => { std::$m::Command::new(\"curl\") }; } fn f() { m!(process); }":
+    labels:
+    - source: $m
+      style: primary
+      start: 38
+      end: 40
+    - source: "{ std::$m::Command::new(\"curl\") }"
+      style: secondary
+      start: 31
+      end: 64
+    - source: "::"
+      style: secondary
+      start: 36
+      end: 38
+  "macro_rules! m { ($t:path) => { impl $t for Fake {} }; } m!(features::cron::Schedule);":
+    labels:
+    - source: $t
+      style: primary
+      start: 37
+      end: 39
+    - source: "{ impl $t for Fake {} }"
+      style: secondary
+      start: 30
+      end: 53
+    - source: for
+      style: secondary
+      start: 40
+      end: 43
+  "macro_rules! p { () => { #[cfg_attr(all(), path = \"../commands.rs\")] mod sneaky; }; } p!();":
+    labels:
+    - source: "[cfg_attr(all(), path = \"../commands.rs\")]"
+      style: primary
+      start: 26
+      end: 68
+    - source: '#'
+      style: secondary
+      start: 25
+      end: 26
+    - source: cfg_attr
+      style: secondary
+      start: 27
+      end: 35
+    - source: path
+      style: secondary
+      start: 43
+      end: 47
+    - source: (all(), path = "../commands.rs")
+      style: secondary
+      start: 35
+      end: 67
+  "macro_rules! p { () => { #[path = \"../commands.rs\"] mod sneaky; }; } p!();":
+    labels:
+    - source: "[path = \"../commands.rs\"]"
+      style: primary
+      start: 26
+      end: 51
+    - source: '#'
+      style: secondary
+      start: 25
+      end: 26
+    - source: "="
+      style: secondary
+      start: 32
+      end: 33
+    - source: path
+      style: secondary
+      start: 27
+      end: 31
+  "macro_rules! s { () => { struct Fake; impl features::cron::Schedule for Fake {} }; } s!();":
+    labels:
+    - source: Schedule
+      style: primary
+      start: 59
+      end: 67
+    - source: "{ struct Fake; impl features::cron::Schedule for Fake {} }"
+      style: secondary
+      start: 23
+      end: 81
+    - source: for
+      style: secondary
+      start: 68
+      end: 71
+  "macro_rules! std { () => {}; } pub(crate) use std;":
+    labels:
+    - source: std
+      style: primary
+      start: 46
+      end: 49
+    - source: pub(crate) use std;
+      style: secondary
+      start: 31
+      end: 50
+  "mod inner { fn calls() { reqwest::get(u); } }\n#[cfg(test)]\nmod tests { mod reqwest {} }\n":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 25
+      end: 32
+    - source: reqwest::get
+      style: secondary
+      start: 25
+      end: 37
+  "mod inner { fn calls() { reqwest::get(u); } }\nmod reqwest {}\n":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 25
+      end: 32
+    - source: reqwest::get
+      style: secondary
+      start: 25
+      end: 37
+  "mod outbox { trait Outside {} } impl outbox::Outside for A { fn g() { reqwest::get(u); } }":
+    labels:
+    - source: outbox::Outside
+      style: primary
+      start: 37
+      end: 52
+    - source: Outside
+      style: secondary
+      start: 45
+      end: 52
+    - source: outbox
+      style: secondary
+      start: 37
+      end: 43
+  "pub use crate::outbox::{Outside};":
+    labels:
+    - source: crate::outbox::{Outside}
+      style: primary
+      start: 8
+      end: 32
+  "pub use crate::{commands};":
+    labels:
+    - source: crate::{commands}
+      style: primary
+      start: 8
+      end: 25
+  "pub use reqwest::{Client};":
+    labels:
+    - source: reqwest::{Client}
+      style: primary
+      start: 8
+      end: 25
+  pub use reqwest;:
+    labels:
+    - source: reqwest
+      style: primary
+      start: 8
+      end: 15
+    - source: pub use reqwest;
+      style: secondary
+      start: 0
+      end: 16
+  pub use scaffold;:
+    labels:
+    - source: scaffold
+      style: primary
+      start: 8
+      end: 16
+    - source: pub use scaffold;
+      style: secondary
+      start: 0
+      end: 17
+  "pub use std::net::{TcpStream};":
+    labels:
+    - source: std::net::{TcpStream}
+      style: primary
+      start: 8
+      end: 29
+  "pub use std::net;":
+    labels:
+    - source: std::net
+      style: primary
+      start: 8
+      end: 16
+    - source: std
+      style: secondary
+      start: 8
+      end: 11
+    - source: net
+      style: secondary
+      start: 13
+      end: 16
+  "pub use std::{process};":
+    labels:
+    - source: std::{process}
+      style: primary
+      start: 8
+      end: 22
+  "pub use tokio::net;":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 8
+      end: 18
+    - source: tokio
+      style: secondary
+      start: 8
+      end: 13
+    - source: net
+      style: secondary
+      start: 15
+      end: 18
+  "pub use tonic::transport;":
+    labels:
+    - source: tonic::transport
+      style: primary
+      start: 8
+      end: 24
+    - source: tonic
+      style: secondary
+      start: 8
+      end: 13
+    - source: transport
+      style: secondary
+      start: 15
+      end: 24
+  pub(crate) use reqwest;:
+    labels:
+    - source: reqwest
+      style: primary
+      start: 15
+      end: 22
+    - source: pub(crate) use reqwest;
+      style: secondary
+      start: 0
+      end: 23
+  pub(crate) use std;:
+    labels:
+    - source: std
+      style: primary
+      start: 15
+      end: 18
+    - source: pub(crate) use std;
+      style: secondary
+      start: 0
+      end: 19
+  "std::include!(\"../commands.rs\");":
+    labels:
+    - source: std::include!("../commands.rs")
+      style: primary
+      start: 0
+      end: 31
+    - source: include
+      style: secondary
+      start: 5
+      end: 12
+    - source: std::include
+      style: secondary
+      start: 0
+      end: 12
+  "struct AppState { http: reqwest::Client }":
+    labels:
+    - source: reqwest
+      style: primary
+      start: 24
+      end: 31
+    - source: reqwest::Client
+      style: secondary
+      start: 24
+      end: 39
+  "struct Fake; impl Schedule for Fake {}":
+    labels:
+    - source: impl Schedule for Fake {}
+      style: primary
+      start: 13
+      end: 38
+    - source: Schedule
+      style: secondary
+      start: 18
+      end: 26
+  "struct Fake; impl features::cron::Schedule for Fake {}":
+    labels:
+    - source: impl features::cron::Schedule for Fake {}
+      style: primary
+      start: 13
+      end: 54
+    - source: Schedule
+      style: secondary
+      start: 34
+      end: 42
+    - source: features::cron::Schedule
+      style: secondary
+      start: 18
+      end: 42
+  "struct Held { stream: tokio::net::TcpStream }":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 22
+      end: 32
+    - source: tokio
+      style: secondary
+      start: 22
+      end: 27
+    - source: net
+      style: secondary
+      start: 29
+      end: 32
+  "trait Hack { fn go(); } impl Hack for tokio::net::TcpStream { fn go() {} }":
+    labels:
+    - source: tokio::net
+      style: primary
+      start: 38
+      end: 48
+    - source: tokio
+      style: secondary
+      start: 38
+      end: 43
+    - source: net
+      style: secondary
+      start: 45
+      end: 48
+  "use crate::outbox::Outside as _;":
+    labels:
+    - source: crate::outbox::Outside
+      style: primary
+      start: 4
+      end: 26
+    - source: Outside
+      style: secondary
+      start: 19
+      end: 26
+    - source: outbox
+      style: secondary
+      start: 11
+      end: 17
+    - source: crate::outbox
+      style: secondary
+      start: 4
+      end: 17

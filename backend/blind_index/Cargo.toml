@@ -1,0 +1,21 @@
+[package]
+name = "blind_index"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+testing = []
+
+[dependencies]
+hmac = { workspace = true }
+keytext = { workspace = true }
+sha2 = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+blind_index = { path = ".", features = ["testing"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,49 @@
+id: no-short-re-export
+valid:
+  - |
+      pub use crate::lock::Error;
+      fn listens() -> Result<(), crate::lock::Error> { Err(crate::lock::Error::Closed) }
+  - |
+      pub use database::queries::outbox::{Address, MessageId};
+      fn sends(outbox: Outbox, id: database::queries::outbox::MessageId) { outbox.send(id); }
+  - |
+      pub use crate::key::KeyId;
+      fn counts() { assert_eq!(crate::key::KeyId::ALL.len(), 2); }
+  - |
+      pub use crate::key::KeyId;
+      fn reads(row: &Row) -> u8 { row.KeyId }
+  - |
+      pub(crate) use parse;
+      fn parses() { parse!(value); }
+  - |
+      use tracing::Instrument as _;
+      fn instruments(future: Instrument) {}
+  - |
+      pub use crate::outbox::Slots;
+      enum Error { Slots(u16) }
+invalid:
+  - |
+      pub use crate::lock::Error;
+      fn listens() -> Result<(), Error> { Ok(()) }
+  - |
+      pub use crate::lock::Error;
+      fn listens() -> crate::lock::Error { Error::Closed }
+  - |
+      pub use self::{each::Seals, key::{Class, KeyId}};
+      fn seals<C: Class>() {}
+  - |
+      pub use crate::key::KeyId;
+      fn counts() { assert_eq!(KeyId::ALL.len(), 2); }
+  - |
+      pub use crate::key::KeyId as Id;
+      fn reads(id: Id) {}
+  - |
+      mod tests {
+          fn closed() { Error::Closed; }
+      }
+      pub use crate::lock::Error;
+  - |
+      mod private {
+          pub use std::time::Duration;
+          fn waits(_: Duration) {}
+      }

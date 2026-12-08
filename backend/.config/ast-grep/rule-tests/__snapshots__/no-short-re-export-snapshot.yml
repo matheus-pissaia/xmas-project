@@ -1,0 +1,222 @@
+id: no-short-re-export
+snapshots:
+  "mod private {\n    pub use std::time::Duration;\n    fn waits(_: Duration) {}\n}\n":
+    labels:
+    - source: Duration
+      style: primary
+      start: 63
+      end: 71
+    - source: pub
+      style: secondary
+      start: 18
+      end: 21
+    - source: pub use std::time::Duration;
+      style: secondary
+      start: 18
+      end: 46
+    - source: std::time::Duration
+      style: secondary
+      start: 26
+      end: 45
+    - source: Duration
+      style: secondary
+      start: 37
+      end: 45
+    - source: pub use std::time::Duration;
+      style: secondary
+      start: 18
+      end: 46
+    - source: |
+        mod private {
+            pub use std::time::Duration;
+            fn waits(_: Duration) {}
+        }
+      style: secondary
+      start: 0
+      end: 78
+  "mod tests {\n    fn closed() { Error::Closed; }\n}\npub use crate::lock::Error;\n":
+    labels:
+    - source: Error
+      style: primary
+      start: 30
+      end: 35
+    - source: pub
+      style: secondary
+      start: 49
+      end: 52
+    - source: pub use crate::lock::Error;
+      style: secondary
+      start: 49
+      end: 76
+    - source: crate::lock::Error
+      style: secondary
+      start: 57
+      end: 75
+    - source: Error
+      style: secondary
+      start: 70
+      end: 75
+    - source: pub use crate::lock::Error;
+      style: secondary
+      start: 49
+      end: 76
+    - source: |
+        mod tests {
+            fn closed() { Error::Closed; }
+        }
+        pub use crate::lock::Error;
+      style: secondary
+      start: 0
+      end: 77
+  "pub use crate::key::KeyId as Id;\nfn reads(id: Id) {}\n":
+    labels:
+    - source: Id
+      style: primary
+      start: 46
+      end: 48
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: crate::key::KeyId as Id
+      style: secondary
+      start: 8
+      end: 31
+    - source: Id
+      style: secondary
+      start: 29
+      end: 31
+    - source: pub use crate::key::KeyId as Id;
+      style: secondary
+      start: 0
+      end: 32
+    - source: |
+        pub use crate::key::KeyId as Id;
+        fn reads(id: Id) {}
+      style: secondary
+      start: 0
+      end: 53
+  "pub use crate::key::KeyId;\nfn counts() { assert_eq!(KeyId::ALL.len(), 2); }\n":
+    labels:
+    - source: KeyId
+      style: primary
+      start: 52
+      end: 57
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub use crate::key::KeyId;
+      style: secondary
+      start: 0
+      end: 26
+    - source: crate::key::KeyId
+      style: secondary
+      start: 8
+      end: 25
+    - source: KeyId
+      style: secondary
+      start: 20
+      end: 25
+    - source: pub use crate::key::KeyId;
+      style: secondary
+      start: 0
+      end: 26
+    - source: |
+        pub use crate::key::KeyId;
+        fn counts() { assert_eq!(KeyId::ALL.len(), 2); }
+      style: secondary
+      start: 0
+      end: 76
+  "pub use crate::lock::Error;\nfn listens() -> Result<(), Error> { Ok(()) }\n":
+    labels:
+    - source: Error
+      style: primary
+      start: 55
+      end: 60
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub use crate::lock::Error;
+      style: secondary
+      start: 0
+      end: 27
+    - source: crate::lock::Error
+      style: secondary
+      start: 8
+      end: 26
+    - source: Error
+      style: secondary
+      start: 21
+      end: 26
+    - source: pub use crate::lock::Error;
+      style: secondary
+      start: 0
+      end: 27
+    - source: |
+        pub use crate::lock::Error;
+        fn listens() -> Result<(), Error> { Ok(()) }
+      style: secondary
+      start: 0
+      end: 73
+  "pub use crate::lock::Error;\nfn listens() -> crate::lock::Error { Error::Closed }\n":
+    labels:
+    - source: Error
+      style: primary
+      start: 65
+      end: 70
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub use crate::lock::Error;
+      style: secondary
+      start: 0
+      end: 27
+    - source: crate::lock::Error
+      style: secondary
+      start: 8
+      end: 26
+    - source: Error
+      style: secondary
+      start: 21
+      end: 26
+    - source: pub use crate::lock::Error;
+      style: secondary
+      start: 0
+      end: 27
+    - source: |
+        pub use crate::lock::Error;
+        fn listens() -> crate::lock::Error { Error::Closed }
+      style: secondary
+      start: 0
+      end: 81
+  "pub use self::{each::Seals, key::{Class, KeyId}};\nfn seals<C: Class>() {}\n":
+    labels:
+    - source: Class
+      style: primary
+      start: 62
+      end: 67
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "{Class, KeyId}"
+      style: secondary
+      start: 33
+      end: 47
+    - source: Class
+      style: secondary
+      start: 34
+      end: 39
+    - source: pub use self::{each::Seals, key::{Class, KeyId}};
+      style: secondary
+      start: 0
+      end: 49
+    - source: |
+        pub use self::{each::Seals, key::{Class, KeyId}};
+        fn seals<C: Class>() {}
+      style: secondary
+      start: 0
+      end: 74

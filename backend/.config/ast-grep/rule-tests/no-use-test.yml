@@ -1,0 +1,50 @@
+id: no-use
+valid:
+  - pub use crate::lock::Error;
+  - "pub use self::{bytea::Bytea, text::Text};"
+  - pub(crate) use parse;
+  - use tracing::Instrument as _;
+  - fn sleeps() { std::thread::sleep(std::time::Duration::from_secs(1)); }
+  - fn instruments() { use tracing::Instrument as _; }
+  - extern crate alloc;
+  - "macro_rules! made { () => { #[must_use] fn made() {} }; }"
+invalid:
+  - use std::time::Duration;
+  - use tokio_postgres::NoTls;
+  - use seal::Open;
+  - "use std::{fmt, time::Duration};"
+  - |
+      use tokio_postgres::{
+          Client,
+          NoTls,
+      };
+  - "use tracing::{Instrument as _, field::Empty};"
+  - "use tower::{Layer as _, Service as _};"
+  - use diesel::result::Error as DieselError;
+  - use tonic_reflection::pb::v1 as reflection;
+  - use super::*;
+  - use proptest::prelude::*;
+  - use database::prelude::*;
+  - use crate::prelude::*;
+  - pub use generated::*;
+  - "pub use diesel::{expression_methods::*, query_dsl::QueryDsl};"
+  - use database::prelude::QueryDsl;
+  - use crate::schema::sql_types;
+  - pub(crate) use std::time::Duration;
+  - pub(crate) use crate::lock::Error;
+  - pub(super) use parse;
+  - fn refused() { use DatabaseErrorKind as Kind; }
+  - "fn refused() { use DatabaseErrorKind::{SerializationFailure, UniqueViolation}; }"
+  - |
+      #[cfg(test)]
+      mod tests {
+          use super::*;
+      }
+  - |
+      #[cfg(unix)]
+      use tokio::signal::unix;
+  - pub use std::fmt as format;
+  - fn refused() { pub use tokio_postgres::NoTls; }
+  - fn refused() { pub(crate) use parse; }
+  - extern crate std as standard;
+  - "macro_rules! refused { () => { use std::collections::HashMap; }; }"

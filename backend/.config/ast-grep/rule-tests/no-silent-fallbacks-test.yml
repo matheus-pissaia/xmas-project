@@ -1,0 +1,25 @@
+id: no-silent-fallbacks
+valid:
+  - value.ok_or(Error::Missing)?
+  - value.ok_or_else(|| Error::Missing)?
+  - result?
+  - result.map_err(Error::Os)?
+  - Ok(value)
+  - '// value.unwrap_or(0)'
+  - '"value.unwrap_or(0)"'
+  - value.unwrap_or_else(|_| unreachable!())
+  - 'value.unwrap_or_else(|| unreachable!("each element is taken once"))'
+invalid:
+  - value.unwrap_or(0)
+  - value.unwrap_or_else(|| 0)
+  - value.unwrap_or_else(|error| panic!("{error}"))
+  - 'value.unwrap_or_else(|_| { tracing::warn!("fell back"); unreachable!() })'
+  - value.unwrap_or_default()
+  - unsafe { value.unwrap_unchecked() }
+  - result.ok()
+  - first.or(second)
+  - first.or_else(|_| second)
+  - get().await.ok()
+  - |
+      value
+          .unwrap_or(0)

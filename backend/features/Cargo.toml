@@ -1,0 +1,51 @@
+[package]
+name = "features"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+testing = []
+
+[dependencies]
+base64 = { workspace = true }
+blind_index = { workspace = true }
+database = { workspace = true }
+getrandom = { workspace = true }
+indexmap = { workspace = true }
+opentelemetry = { workspace = true, features = ["metrics"] }
+password = { workspace = true }
+seal = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+stop = { workspace = true }
+time = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+totp = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true, features = ["serde"] }
+webauthn = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+argon2 = { workspace = true }
+blind_index = { workspace = true, features = ["testing"] }
+database = { workspace = true, features = ["testing"] }
+diesel = { workspace = true }
+opentelemetry_sdk = { workspace = true, features = ["testing"] }
+proptest = { workspace = true }
+seal = { workspace = true, features = ["testing"] }
+sha2 = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util", "time"] }
+tokio-postgres = { workspace = true }
+totp = { workspace = true, features = ["testing"] }
+tracing-subscriber = { workspace = true }
+webauthn = { workspace = true, features = ["testing"] }
+
+[build-dependencies]
+prost = { workspace = true }
+prost-types = { workspace = true }
+tonic-prost-build = { workspace = true }
+
+[lints]
+workspace = true

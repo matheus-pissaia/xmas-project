@@ -1,0 +1,104 @@
+syntax = "proto3";
+package scaffold.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service ScaffoldService {
+  rpc Ping(PingRequest) returns (PingResponse);
+}
+
+message PingRequest {}
+
+message PingResponse {
+  string message = 1;
+}
+
+service SamplesService {
+  rpc CreateSample(CreateSampleRequest) returns (CreateSampleResponse);
+  rpc GetSample(GetSampleRequest) returns (GetSampleResponse);
+  rpc ListSamples(ListSamplesRequest) returns (ListSamplesResponse);
+  rpc ArchiveSample(ArchiveSampleRequest) returns (ArchiveSampleResponse);
+  rpc WatchSample(WatchSampleRequest) returns (stream WatchSampleResponse);
+}
+
+message CreateSampleRequest {
+  string non_empty_text = 1;
+  bytes non_empty_bytea = 2;
+  int32 positive_smallint = 3;
+  int32 positive_integer = 4;
+  int64 positive_bigint = 5;
+  int32 non_negative_smallint = 6;
+  int32 non_negative_integer = 7;
+  int64 non_negative_bigint = 8;
+  bool tautology = 9;
+  string uuidv7 = 10;
+  string secret = 11;
+  optional string note = 12;
+}
+
+message CreateSampleResponse {
+  Sample sample = 1;
+}
+
+message Sample {
+  string public_id = 1;
+  string non_empty_text = 2;
+  bytes non_empty_bytea = 3;
+  int32 positive_smallint = 4;
+  int32 positive_integer = 5;
+  int64 positive_bigint = 6;
+  int32 non_negative_smallint = 7;
+  int32 non_negative_integer = 8;
+  int64 non_negative_bigint = 9;
+  bool tautology = 10;
+  string uuidv7 = 11;
+  google.protobuf.Timestamp created_at = 12;
+  reserved 13;
+  reserved "archived_at";
+  string secret = 14;
+  optional string note = 15;
+  oneof archival {
+    google.protobuf.Empty active = 16;
+    google.protobuf.Timestamp archived = 17;
+  }
+}
+
+message GetSampleRequest {
+  string public_id = 1;
+}
+
+message GetSampleResponse {
+  Sample sample = 1;
+}
+
+message ListSamplesRequest {
+  optional uint32 page_size = 1;
+  optional string after = 2;
+}
+
+message ListSamplesResponse {
+  repeated Sample samples = 1;
+  optional string next_after = 2;
+}
+
+message ArchiveSampleRequest {
+  string public_id = 1;
+}
+
+message ArchiveSampleResponse {
+  Sample sample = 1;
+}
+
+message WatchSampleRequest {
+  string public_id = 1;
+}
+
+message WatchSampleResponse {
+  reserved 1;
+  reserved "archived_at";
+  oneof archival {
+    google.protobuf.Empty active = 2;
+    google.protobuf.Timestamp archived = 3;
+  }
+}

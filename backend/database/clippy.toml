@@ -1,0 +1,332 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+
+allow-panic-in-tests = true
+
+warn-on-all-wildcard-imports = true
+
+[[disallowed-types]]
+path = "diesel::dsl::now"
+reason = "use connection.now(), the transaction's one time"
+
+[[disallowed-types]]
+path = "diesel::dsl::today"
+reason = "use connection.now(), the transaction's one time"
+
+[[disallowed-types]]
+path = "database_runtime::Closer"
+reason = "only scaffold closes a pool or session handle"
+
+[[disallowed-types]]
+path = "database_runtime::Database"
+reason = "only scaffold builds or holds Database"
+
+[[disallowed-types]]
+path = "database_runtime::PoolName"
+reason = "only scaffold configures database pools"
+
+[[disallowed-types]]
+path = "database_runtime::PoolOptions"
+reason = "only scaffold configures database pools"
+
+[[disallowed-types]]
+path = "database_runtime::Sessions"
+reason = "only scaffold holds unpooled database sessions"
+
+[[disallowed-types]]
+path = "database_runtime::Url"
+reason = "only scaffold parses a database URL"
+
+[[disallowed-types]]
+path = "database_runtime::listen::Listener"
+reason = "only scaffold holds a LISTEN session"
+
+[[disallowed-types]]
+path = "database_runtime::lock::Held"
+reason = "only scaffold holds an advisory lock"
+
+[[disallowed-types]]
+path = "database_runtime::lock::Lock"
+reason = "only scaffold acquires an advisory lock"
+
+[[disallowed-types]]
+path = "std::fs::File"
+reason = "no filesystem access in database"
+
+[[disallowed-types]]
+path = "std::fs::OpenOptions"
+reason = "no filesystem access in database"
+
+[[disallowed-types]]
+path = "std::net::TcpListener"
+reason = "no sockets in database"
+
+[[disallowed-types]]
+path = "std::net::TcpStream"
+reason = "no sockets in database"
+
+[[disallowed-types]]
+path = "std::net::ToSocketAddrs"
+reason = "no DNS lookups in database"
+
+[[disallowed-types]]
+path = "std::net::UdpSocket"
+reason = "no sockets in database"
+
+[[disallowed-types]]
+path = "std::os::unix::net::UnixDatagram"
+reason = "no sockets in database"
+allow-invalid = true
+
+[[disallowed-types]]
+path = "std::os::unix::net::UnixListener"
+reason = "no sockets in database"
+allow-invalid = true
+
+[[disallowed-types]]
+path = "std::os::unix::net::UnixStream"
+reason = "no sockets in database"
+allow-invalid = true
+
+[[disallowed-types]]
+path = "std::path::Path"
+reason = "no filesystem paths in database"
+
+[[disallowed-types]]
+path = "std::path::PathBuf"
+reason = "no filesystem paths in database"
+
+[[disallowed-types]]
+path = "std::process::Command"
+reason = "no subprocesses in database"
+
+[[disallowed-macros]]
+path = "diesel::Insertable"
+reason = "name each column in .values((column.eq(value), ...))"
+
+[[disallowed-macros]]
+path = "diesel::AsChangeset"
+reason = "name each column in .set((column.eq(value), ...))"
+
+[[disallowed-macros]]
+path = "diesel::HasQuery"
+reason = "derive Selectable, and select T::as_select()"
+
+[[disallowed-methods]]
+path = "time::OffsetDateTime::now_utc"
+reason = "use connection.now(), the transaction's one time"
+
+[[disallowed-methods]]
+path = "time::UtcDateTime::now"
+reason = "use connection.now(), the transaction's one time"
+
+[[disallowed-methods]]
+path = "time::Timestamp::now"
+reason = "use connection.now(), the transaction's one time"
+
+[[disallowed-methods]]
+path = "std::time::SystemTime::now"
+reason = "use connection.now(), the transaction's one time"
+
+[[disallowed-methods]]
+path = "std::time::SystemTime::elapsed"
+reason = "use connection.now(), the transaction's one time"
+
+[[disallowed-methods]]
+path = "uuid::Uuid::now_v7"
+reason = "use Uuidv7::new(connection.now()), at the transaction's one time"
+
+[[disallowed-methods]]
+path = "uuid::Timestamp::now"
+reason = "use Uuidv7::new(connection.now()), at the transaction's one time"
+
+[[disallowed-methods]]
+path = "time::OffsetDateTime::now_local"
+reason = "use connection.now(), the transaction's one time"
+allow-invalid = true
+
+[[disallowed-methods]]
+path = "diesel::dsl::sql"
+reason = "declare it with declare_sql_function, whose one value the compiler checks"
+
+[[disallowed-methods]]
+path = "diesel_async::RunQueryDsl::execute"
+reason = "use database::Run's execute_one, execute_exact and the rest, which check the row count"
+allow-invalid = true
+
+[[disallowed-methods]]
+path = "diesel_async::RunQueryDsl::load"
+reason = "use database::Run's load_one, load_at_most and the rest, which check the row count"
+allow-invalid = true
+
+[[disallowed-methods]]
+path = "diesel_async::RunQueryDsl::load_stream"
+reason = "use database::Run's load_one, load_at_most and the rest, which check the row count"
+allow-invalid = true
+
+[[disallowed-methods]]
+path = "diesel_async::RunQueryDsl::get_result"
+reason = "use database::Run's load_one or get_one, which check the row count"
+allow-invalid = true
+
+[[disallowed-methods]]
+path = "diesel_async::RunQueryDsl::get_results"
+reason = "use database::Run's load_exact, get_exact and the rest, which check the row count"
+allow-invalid = true
+
+[[disallowed-methods]]
+path = "diesel_async::RunQueryDsl::first"
+reason = "use database::Run's load_one or load_at_most_one, which check the row count"
+allow-invalid = true
+
+[[disallowed-methods]]
+path = "diesel::RunQueryDsl::execute"
+reason = "use database::Run's execute_one, execute_exact and the rest, which check the row count"
+
+[[disallowed-methods]]
+path = "diesel::RunQueryDsl::load"
+reason = "use database::Run's load_one, load_at_most and the rest, which check the row count"
+
+[[disallowed-methods]]
+path = "diesel::RunQueryDsl::load_iter"
+reason = "use database::Run's load_one, load_at_most and the rest, which check the row count"
+
+[[disallowed-methods]]
+path = "diesel::RunQueryDsl::get_result"
+reason = "use database::Run's load_one or get_one, which check the row count"
+
+[[disallowed-methods]]
+path = "diesel::RunQueryDsl::get_results"
+reason = "use database::Run's load_exact, get_exact and the rest, which check the row count"
+
+[[disallowed-methods]]
+path = "diesel::RunQueryDsl::first"
+reason = "use database::Run's load_one or load_at_most_one, which check the row count"
+
+[[disallowed-methods]]
+path = "std::env::var"
+reason = "read a setting in src/environment.rs"
+
+[[disallowed-methods]]
+path = "std::env::var_os"
+reason = "read a setting in src/environment.rs"
+
+[[disallowed-methods]]
+path = "std::env::vars"
+reason = "read a setting in src/environment.rs"
+
+[[disallowed-methods]]
+path = "std::env::vars_os"
+reason = "read a setting in src/environment.rs"
+
+[[disallowed-methods]]
+path = "std::env::args"
+reason = "no process environment access in database"
+
+[[disallowed-methods]]
+path = "std::env::args_os"
+reason = "no process environment access in database"
+
+[[disallowed-methods]]
+path = "std::env::current_dir"
+reason = "no process environment access in database"
+
+[[disallowed-methods]]
+path = "std::env::set_current_dir"
+reason = "no process environment access in database"
+
+[[disallowed-methods]]
+path = "std::env::current_exe"
+reason = "no process environment access in database"
+
+[[disallowed-methods]]
+path = "std::env::temp_dir"
+reason = "no process environment access in database"
+
+[[disallowed-methods]]
+path = "std::fs::canonicalize"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::copy"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::create_dir"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::create_dir_all"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::hard_link"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::metadata"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::read"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::read_dir"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::read_to_string"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::remove_dir"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::remove_dir_all"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::remove_file"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::rename"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::set_permissions"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::symlink_metadata"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::fs::write"
+reason = "no filesystem access in database"
+
+[[disallowed-methods]]
+path = "std::io::pipe"
+reason = "no OS pipes in database"
+
+[[disallowed-methods]]
+path = "std::io::stderr"
+reason = "no process stdio in database"
+
+[[disallowed-methods]]
+path = "std::io::stdin"
+reason = "no process stdio in database"
+
+[[disallowed-methods]]
+path = "std::io::stdout"
+reason = "no process stdio in database"
+
+[[disallowed-methods]]
+path = "std::process::abort"
+reason = "no process control in database"
+
+[[disallowed-methods]]
+path = "std::process::exit"
+reason = "no process control in database"

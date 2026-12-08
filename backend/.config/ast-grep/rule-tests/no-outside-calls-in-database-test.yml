@@ -1,0 +1,37 @@
+id: no-outside-calls-in-database
+valid:
+  - 'pub use database_runtime::Pool;'
+  - 'pub use database_runtime::listen::Channel;'
+  - |
+      #[cfg(feature = "testing")]
+      pub use database_runtime::testing;
+  - 'fn channel(c: database_runtime::listen::Channel) -> &str { c.name() }'
+  - 'fn runs(c: &mut crate::ReadConnection) {}'
+  - 'macro_rules! id { ($s:ident) => { diesel::sql_types::$s }; }'
+  - 'fn addr() -> std::net::IpAddr { std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST) }'
+  - |
+      #[cfg(test)]
+      mod tests {
+          fn at() { database_runtime::testing::transaction_at(now); }
+      }
+invalid:
+  - 'fn db(_: &database_runtime::Database) {}'
+  - 'fn lock(_: database_runtime::lock::Lock) {}'
+  - 'fn held(_: database_runtime::lock::Held) {}'
+  - 'fn listen(_: database_runtime::listen::Listener) {}'
+  - 'fn ended(_: database_runtime::listen::Ended) {}'
+  - 'async fn test_db() { database_runtime::testing::test_database().await; }'
+  - 'pub use database_runtime::testing;'
+  - 'fn runs() { std::process::Command::new("curl").status(); }'
+  - 'fn reads() { std::fs::read("/etc/hosts"); }'
+  - 'fn pipe() { let _ = std::io::pipe(); }'
+  - 'fn calls() { tokio::net::TcpStream::connect("127.0.0.1:1"); }'
+  - 'fn calls() { tokio_postgres::connect("postgres://localhost", tokio_postgres::NoTls); }'
+  - '#[expect(clippy::style, reason = "x")] fn f() {}'
+  - '#[allow(clippy::default, reason = "x")] fn f() {}'
+  - 'mod inner { fn calls() { tokio::net::TcpStream::connect("127.0.0.1:1"); } } mod tokio {}'
+  - 'macro_rules! m { ($m:ident) => { std::$m::Command::new("curl") }; } fn f() { m!(process); }'
+  - 'macro_rules! m { () => { #[allow(clippy::style)] fn f() {} }; } m!();'
+  - 'macro_rules! m { () => { database_runtime::Database::build(u, c, w) }; }'
+  - 'macro_rules! m { () => { database_runtime::listen::Listener::next(l) }; }'
+  - 'macro_rules! m { () => { database_runtime::testing::test_database() }; }'

@@ -1,0 +1,23 @@
+id: no-option-or-bool-outcomes
+language: rust
+severity: error
+message: >-
+  A feature answers an outcome enum, as `Result<FindOutcome, Error>` with `Found(Sample)` and
+  `NotFound`, and not an `Option` or a `bool` that the transport has to read a meaning into.
+note: |
+  An `Err` is a hard failure: the database, the cipher, a corrupt row. What the caller asked
+  for and that isn't so, a row that isn't there or a session that ended, is an `Ok` variant
+  that each transport maps to its own answer.
+  Checked: a `pub` fn under features/src whose return type is `Result<Option<_>, _>` or
+  `Result<bool, _>`. A `pub(crate)` helper and a fn that can't fail are not.
+files:
+  - features/src/**
+rule:
+  kind: function_item
+  all:
+    - has:
+        kind: visibility_modifier
+        regex: ^pub$
+    - has:
+        field: return_type
+        regex: ^((::)?(std|core)::result::)?Result<\s*(((::)?(std|core)::option::)?Option<|bool\b)

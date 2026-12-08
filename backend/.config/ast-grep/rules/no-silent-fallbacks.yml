@@ -1,0 +1,33 @@
+id: no-silent-fallbacks
+language: rust
+severity: error
+message: >-
+  No silent fallbacks in crypto-critical code. Propagate the error instead of discarding it or
+  substituting a value.
+note: |
+  `.ok_or(...)` / `.ok_or_else(...)` convert *into* errors and are allowed.
+  ast-grep does not look inside macro calls, so `assert!(x.ok())` is not caught.
+files:
+  - seal/**
+  - blind_index/**
+  - keytext/**
+  - totp/**
+  - webauthn/**
+  - src/keys.rs
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: field_expression
+    has:
+      field: field
+      regex: ^(unwrap_or|unwrap_or_else|unwrap_or_default|unwrap_unchecked|ok|or|or_else)$
+  not:
+    has:
+      field: arguments
+      has:
+        kind: closure_expression
+        has:
+          field: body
+          kind: macro_invocation
+          regex: ^unreachable!
