@@ -1,5 +1,6 @@
 use axum::extract::FromRequest as _;
 
+mod login;
 mod samples;
 
 const BODY_MAX: usize = 64 * 1024;
@@ -12,6 +13,9 @@ pub trait InService: Send + Sync + 'static {
 
 #[derive(Clone)]
 struct Tracked<C>(C);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Peer(pub std::net::IpAddr);
 
 pub mod budgeted {
     #[must_use]
@@ -43,7 +47,8 @@ pub mod budgeted {
 #[derive(Clone)]
 pub struct Connection<C> {
     router: axum::Router,
-    connection: Tracked<C>,
+    tracker: Tracked<C>,
+    peer: Peer,
 }
 
 impl<C: InService + Clone> tower::Service<axum::http::Request<axum::body::Body>> for Connection<C> {
@@ -62,7 +67,8 @@ impl<C: InService + Clone> tower::Service<axum::http::Request<axum::body::Body>>
     }
 
     fn call(&mut self, mut request: axum::http::Request<axum::body::Body>) -> Self::Future {
-        request.extensions_mut().insert(self.connection.clone());
+        request.extensions_mut().insert(self.tracker.clone());
+        request.extensions_mut().insert(self.peer);
         tower::Service::call(&mut self.router, request)
     }
 }
@@ -81,8 +87,8 @@ impl<C: InService, S: Clone + Send + Sync + 'static> Served<C, S> {
 
 impl<C: InService + Clone> Served<C> {
     #[must_use]
-    pub fn for_connection(&self, connection: C) -> Connection<C> {
-        Connection { router: self.router.clone(), connection: Tracked(connection) }
+    pub fn for_connection(&self, connection: C, peer: std::net::IpAddr) -> Connection<C> {
+        Connection { router: self.router.clone(), tracker: Tracked(connection), peer: Peer(peer) }
     }
 }
 
@@ -100,7 +106,7 @@ fn app_routes(draining: stop::Draining) -> budgeted::BudgetedRouter<crate::state
             .route("/healthz", axum::routing::get(healthz))
             .route("/readyz", axum::routing::get(readyz)),
     );
-    probes.merge(samples::routes())
+    probes.merge(samples::routes()).merge(login::routes())
 }
 
 fn with_fallbacks<S: Clone + Send + Sync + 'static>(
@@ -350,7 +356,12 @@ mod tests {
             std::sync::Arc::new(seal::testing::cipher()),
             std::sync::Arc::new(blind_index::testing::indexes()),
         );
-        let state = crate::state::AppState { database: database.unwrap(), cipher, indexes };
+        let state = crate::state::AppState {
+            database: database.unwrap(),
+            cipher,
+            indexes,
+            trusted_proxies: features::forwarded::TrustedProxies::none(),
+        };
         let router = crate::rest::router(state, draining);
         let readyz =
             || axum::http::Request::get("/readyz").body(axum::body::Body::empty()).unwrap();
@@ -390,7 +401,11 @@ mod tests {
         let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(body, serde_json::json!({ "message": "internal error" }));
 
-        let response = served.for_connection(Dummy).oneshot(request()).await.unwrap();
+        let response = served
+            .for_connection(Dummy, std::net::Ipv4Addr::LOCALHOST.into())
+            .oneshot(request())
+            .await
+            .unwrap();
         assert_eq!(response.status(), axum::http::StatusCode::OK);
     }
 }

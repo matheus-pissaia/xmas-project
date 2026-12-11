@@ -26,10 +26,12 @@ async fn serve(
 ) -> Result<std::process::ExitCode, Box<dyn std::error::Error>> {
     let crate::environment::Settings {
         rest_socket,
-        trusted_proxies: _,
+        trusted_proxies,
         database_url,
         cipher,
         indexes,
+        resend_api_key,
+        email_from,
         drain_window,
         migrate_wait,
         telemetry,
@@ -45,7 +47,16 @@ async fn serve(
     drop(database_url);
 
     let telemetry = telemetry::init(telemetry)?;
-    let state = handlers::state::AppState { database: databases.public.pool(), cipher, indexes };
+    let mailer: std::sync::Arc<dyn scaffold::email::Mailer> =
+        std::sync::Arc::new(scaffold::email::Resend::new(resend_api_key.expose(), email_from));
+    drop(resend_api_key);
+    let outbox_cipher = cipher.clone();
+    let state = handlers::state::AppState {
+        database: databases.public.pool(),
+        cipher,
+        indexes,
+        trusted_proxies,
+    };
     let ran = 'ran: {
         let failed = |error: &dyn std::fmt::Display| {
             stopped(error);
@@ -129,7 +140,11 @@ async fn serve(
         tasks.spawn("crons", |stop| {
             scaffold::cron::run(schedule, cron_context, crons_draining, stop)
         });
-        let outbox_context = scaffold::outbox::Context { database: databases.outbox.clone() };
+        let outbox_context = scaffold::outbox::Context {
+            database: databases.outbox.clone(),
+            cipher: outbox_cipher,
+            mailer,
+        };
         let outbox_sessions = databases.sessions.clone();
         let outbox_addresses = outbox.addresses();
         tasks.spawn("outbox", |stop| {

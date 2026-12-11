@@ -40,7 +40,8 @@ impl tower::Service<axum::serve::IncomingStream<'_, crate::serve::limit::Limited
         &mut self,
         stream: axum::serve::IncomingStream<'_, crate::serve::limit::Limited>,
     ) -> Self::Future {
-        std::future::ready(Ok(self.router.for_connection(stream.io().serving())))
+        let peer = stream.remote_addr().ip();
+        std::future::ready(Ok(self.router.for_connection(stream.io().serving(), peer)))
     }
 }
 
@@ -53,6 +54,8 @@ async fn serve_on(
     Ok(())
 }
 
+#[cfg(test)]
+mod rest_login_tests;
 #[cfg(test)]
 mod rest_samples_tests;
 #[cfg(test)]

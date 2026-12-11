@@ -128,6 +128,39 @@ diesel::table! {
 
 diesel::table! {
     use diesel::sql_types::*;
+    use super::sql_types::Uuidv7;
+    use super::sql_types::NonEmptyText;
+    use super::sql_types::SealedSensitive;
+    use super::sql_types::NonNegativeSmallint;
+
+    login_codes (id) {
+        id -> Uuidv7,
+        email -> NonEmptyText,
+        ip -> NonEmptyText,
+        code -> SealedSensitive,
+        created_at -> Timestamptz,
+        expires_at -> Timestamptz,
+        attempts -> NonNegativeSmallint,
+        used_at -> Nullable<Timestamptz>,
+    }
+}
+
+diesel::table! {
+    use diesel::sql_types::*;
+    use super::sql_types::Uuidv7;
+    use super::sql_types::NonEmptyText;
+
+    login_sessions (id) {
+        id -> Uuidv7,
+        token_hash -> Bytea,
+        email -> NonEmptyText,
+        created_at -> Timestamptz,
+        expires_at -> Timestamptz,
+    }
+}
+
+diesel::table! {
+    use diesel::sql_types::*;
     use super::sql_types::OutboxAddress;
     use super::sql_types::NonNegativeSmallint;
     use super::sql_types::Uuidv7;

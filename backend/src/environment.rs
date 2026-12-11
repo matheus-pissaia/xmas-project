@@ -12,14 +12,12 @@ const FILE_BYTES_MAX: u16 = u16::MAX;
 
 pub(crate) struct Settings {
     pub(crate) rest_socket: std::net::SocketAddr,
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "for rate limiting OTP requests, which nothing serves yet")
-    )]
     pub(crate) trusted_proxies: features::forwarded::TrustedProxies,
     pub(crate) database_url: Secret<database_runtime::Url>,
     pub(crate) cipher: seal::Cipher,
     pub(crate) indexes: blind_index::Indexes,
+    pub(crate) resend_api_key: Secret<zeroize::Zeroizing<String>>,
+    pub(crate) email_from: String,
     pub(crate) drain_window: crate::shutdown::DrainWindow,
     pub(crate) migrate_wait: crate::migrate::MigrateWait,
     pub(crate) telemetry: telemetry::Settings,
@@ -49,6 +47,8 @@ impl Settings {
                 format!("{}, {}: {error}", key_setting(first), key_setting(second))
             })?,
             indexes: blind_index::Indexes::new(sources.key("BLIND_INDEX_KEY")?.expose()),
+            resend_api_key: Secret(sources.take("RESEND_API_KEY")?),
+            email_from: sources.take("EMAIL_FROM")?.as_str().to_owned(),
             drain_window: sources.parse("DRAIN_SECONDS")?,
             migrate_wait: sources.parse("MIGRATE_WAIT_SECONDS")?,
             telemetry: telemetry::Settings {
@@ -142,6 +142,8 @@ const _: fn(&Settings, &Entry) = |settings, entry| {
         database_url,
         cipher,
         indexes,
+        resend_api_key,
+        email_from: _,
         drain_window: _,
         migrate_wait: _,
         telemetry:
@@ -159,6 +161,7 @@ const _: fn(&Settings, &Entry) = |settings, entry| {
     wipes(database_url);
     wipes(cipher);
     wipes(indexes);
+    wipes(resend_api_key);
     wipes(value);
 };
 
@@ -404,6 +407,10 @@ fn layer(
 
 #[cfg(test)]
 mod tests {
+    fn tracked() -> String {
+        include_str!("../.env").replace("RESEND_API_KEY=\n", "RESEND_API_KEY=re_test\n")
+    }
+
     fn process(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Result<String, std::env::VarError> {
         let pairs: std::collections::BTreeMap<String, String> =
             pairs.iter().map(|&(key, value)| (key.to_owned(), value.to_owned())).collect();
@@ -431,7 +438,7 @@ mod tests {
 
     #[test]
     fn the_tracked_file_and_a_database_url_are_every_setting() {
-        let files = files(include_str!("../.env"));
+        let files = files(tracked().as_str());
         let process = process(&[("DATABASE_URL", "postgres://localhost/scaffold")]);
 
         let settings = crate::environment::Settings::from_sources(crate::environment::Sources {
@@ -446,10 +453,33 @@ mod tests {
     }
 
     #[test]
+    fn the_resend_key_that_the_tracked_file_leaves_empty_is_refused_by_name() {
+        let error = crate::environment::Settings::from_sources(crate::environment::Sources {
+            files: files(include_str!("../.env")),
+            process: process(&[("DATABASE_URL", "postgres://localhost/scaffold")]),
+        })
+        .err()
+        .unwrap();
+        assert_eq!(error, "RESEND_API_KEY: empty");
+    }
+
+    #[test]
+    fn the_resend_key_is_a_secret_and_the_sender_is_the_trackeds() {
+        let settings = crate::environment::Settings::from_sources(crate::environment::Sources {
+            files: files(tracked().as_str()),
+            process: process(&[("DATABASE_URL", "postgres://localhost/scaffold")]),
+        })
+        .unwrap();
+        assert_eq!(format!("{:?}", settings.resend_api_key), "Secret(..)");
+        assert_eq!(settings.resend_api_key.expose().as_str(), "re_test");
+        assert_eq!(settings.email_from, "onboarding@resend.dev");
+    }
+
+    #[test]
     fn an_invalid_database_url_is_refused_in_settings_without_printing_it() {
         let bad_url = "postgres://postgres:hunter2@127.0.0.1:not-a-port/scaffold";
         let error = crate::environment::Settings::from_sources(crate::environment::Sources {
-            files: files(include_str!("../.env")),
+            files: files(tracked().as_str()),
             process: process(&[("DATABASE_URL", bad_url)]),
         })
         .err()
@@ -507,7 +537,7 @@ mod tests {
         assert_eq!(format!("{headers:?}"), "Secret(..)");
         assert!(matches!(sources.optional_secret::<telemetry::Headers>("OTEL_UNSET"), Ok(None)));
 
-        let text = include_str!("../.env").replace(
+        let text = tracked().as_str().replace(
             "OTEL_EXPORTER_OTLP_HEADERS=\n",
             "OTEL_EXPORTER_OTLP_HEADERS=authorization=Basic%20hunter2\n",
         );
@@ -530,7 +560,7 @@ mod tests {
             let pairs = [database, (key, "authorization=Basic%20hunter2")];
             let environment = process(&pairs);
             let sources = crate::environment::Sources {
-                files: files(include_str!("../.env")),
+                files: files(tracked().as_str()),
                 process: environment,
             };
             let Err(error) = crate::environment::Settings::from_sources(sources) else {
@@ -544,7 +574,7 @@ mod tests {
             let pairs = [database, (key, "")];
             let environment = process(&pairs);
             let sources = crate::environment::Sources {
-                files: files(include_str!("../.env")),
+                files: files(tracked().as_str()),
                 process: environment,
             };
             assert!(crate::environment::Settings::from_sources(sources).is_ok(), "{key}");
@@ -554,7 +584,8 @@ mod tests {
     #[test]
     fn logs_that_are_off_have_no_endpoint_of_their_own() {
         let logs = |exporter: &str, own: &str| {
-            let text = include_str!("../.env")
+            let text = tracked()
+                .as_str()
                 .replace("OTEL_LOGS_EXPORTER=otlp\n", &format!("OTEL_LOGS_EXPORTER={exporter}\n"))
                 .replace(
                     "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=\n",
@@ -764,11 +795,9 @@ D=postgres://host/db?options=-c%20x=y
 
     #[test]
     fn a_key_from_the_process_environment_is_never_the_tracked_one() {
-        let tracked = crate::environment::parse(
-            crate::environment::SettingsFile::Base,
-            include_str!("../.env"),
-        )
-        .unwrap();
+        let tracked =
+            crate::environment::parse(crate::environment::SettingsFile::Base, tracked().as_str())
+                .unwrap();
         for key in ["CIPHER_KEY_SENSITIVE", "CIPHER_KEY_REGULAR", "BLIND_INDEX_KEY"] {
             let value = tracked[key].as_str();
 
