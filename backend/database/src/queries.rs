@@ -1,5 +1,6 @@
 pub mod cron_runs;
 pub mod key_checks;
+pub mod login;
 pub mod outbox;
 pub mod samples;
 
