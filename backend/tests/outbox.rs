@@ -14,6 +14,14 @@ const LAST: i16 = database::queries::outbox::Policy::DEFAULT.tries_max().cast_si
 
 const CHILD_DATABASE_URL: &str = "OUTBOX_TEST_CHILD_DATABASE_URL";
 
+struct NoMail;
+
+impl scaffold::email::Mailer for NoMail {
+    fn send(&self, _email: scaffold::email::Email) -> scaffold::email::Sending<'_> {
+        Box::pin(std::future::ready(Err("these tests send no email".into())))
+    }
+}
+
 async fn setup() -> (database::testing::TestDatabase, tokio_postgres::Client) {
     let test_database = database::testing::test_database().await;
     let (client, connection) =
@@ -133,7 +141,11 @@ impl Worker {
         let (stop, guard) = stop::new();
         let running = tokio::spawn(scaffold::outbox::run(
             outbox,
-            scaffold::outbox::Context { database },
+            scaffold::outbox::Context {
+                database,
+                cipher: std::sync::Arc::new(seal::testing::cipher()),
+                mailer: std::sync::Arc::new(NoMail),
+            },
             sessions,
             stop,
         ));

@@ -8,6 +8,8 @@ use tracing::Instrument as _;
 #[derive(Clone)]
 pub struct Context {
     pub database: database_runtime::Database,
+    pub cipher: std::sync::Arc<seal::Cipher>,
+    pub mailer: std::sync::Arc<dyn crate::email::Mailer>,
 }
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
