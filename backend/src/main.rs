@@ -51,7 +51,12 @@ async fn serve(
         std::sync::Arc::new(scaffold::email::Resend::new(resend_api_key.expose(), email_from));
     drop(resend_api_key);
     let outbox_cipher = cipher.clone();
-    let state = handlers::state::AppState { database: databases.public.pool(), cipher, indexes };
+    let state = handlers::state::AppState {
+        database: databases.public.pool(),
+        cipher,
+        indexes,
+        trusted_proxies,
+    };
     let ran = 'ran: {
         let failed = |error: &dyn std::fmt::Display| {
             stopped(error);

@@ -12,10 +12,6 @@ const FILE_BYTES_MAX: u16 = u16::MAX;
 
 pub(crate) struct Settings {
     pub(crate) rest_socket: std::net::SocketAddr,
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "for rate limiting OTP requests, which nothing serves yet")
-    )]
     pub(crate) trusted_proxies: features::forwarded::TrustedProxies,
     pub(crate) database_url: Secret<database_runtime::Url>,
     pub(crate) cipher: seal::Cipher,

@@ -21,6 +21,7 @@ impl Served {
             database: database.pool(),
             cipher: std::sync::Arc::new(seal::testing::cipher()),
             indexes: std::sync::Arc::new(blind_index::testing::indexes()),
+            trusted_proxies: features::forwarded::TrustedProxies::none(),
         };
 
         let tasks = stop::Tasks::new();
