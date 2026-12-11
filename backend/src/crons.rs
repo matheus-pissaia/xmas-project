@@ -31,4 +31,55 @@ pub const PURGE_ARCHIVED: crate::cron::Cron = crate::cron::Cron::new(
     },
 );
 
-pub static CRONS: &[crate::cron::Cron] = &[PURGE_ARCHIVED];
+pub const LOGIN_CODES_KEPT_FOR: time::Duration = time::Duration::days(1);
+
+pub const PURGE_LOGIN: crate::cron::Cron = crate::cron::Cron::new(
+    "purge-login",
+    std::time::Duration::from_hours(1),
+    std::time::Duration::from_secs(60),
+    database::Budget::of(PURGE_BATCHES_MAX.get() * 2),
+    |context, stop| {
+        Box::pin(async move {
+            let (rows_max, batches_max) = (PURGE_BATCH_ROWS_MAX, PURGE_BATCHES_MAX);
+            let codes_batch = || {
+                context.database.write(async |connection| {
+                    let before = connection.now().get() - LOGIN_CODES_KEPT_FOR;
+                    database::queries::login::delete_codes_created_before(
+                        connection,
+                        before,
+                        PURGE_BATCH_ROWS_MAX,
+                    )
+                    .await
+                })
+            };
+            let codes =
+                crate::cron::delete_in_batches(&stop, rows_max, batches_max, codes_batch).await?;
+            let sessions_batch = || {
+                context.database.write(async |connection| {
+                    let before = connection.now().get();
+                    database::queries::login::delete_sessions_expired_before(
+                        connection,
+                        before,
+                        PURGE_BATCH_ROWS_MAX,
+                    )
+                    .await
+                })
+            };
+            let sessions =
+                crate::cron::delete_in_batches(&stop, rows_max, batches_max, sessions_batch)
+                    .await?;
+            tracing::info!(
+                codes = codes.rows,
+                sessions = sessions.rows,
+                "purged the login codes and sessions that are no more use"
+            );
+            Ok(if codes.end == sessions.end {
+                sessions.end
+            } else {
+                crate::cron::JobEnd::Interrupted
+            })
+        })
+    },
+);
+
+pub static CRONS: &[crate::cron::Cron] = &[PURGE_ARCHIVED, PURGE_LOGIN];
