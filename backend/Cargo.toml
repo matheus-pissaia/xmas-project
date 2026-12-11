@@ -14,6 +14,7 @@ database_runtime = { workspace = true }
 features = { workspace = true }
 handlers = { workspace = true }
 opentelemetry = { workspace = true, features = ["metrics"] }
+resend-rs = { workspace = true }
 seal = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -137,6 +138,7 @@ opentelemetry-appender-tracing = { version = "0.33.1", default-features = false 
 pin-project-lite = { version = "0.2.17", default-features = false }
 prost = { version = "0.14.4", features = ["derive"], default-features = false }
 proptest = { version = "1.12.0", features = ["std"], default-features = false }
+resend-rs = { version = "0.41", features = ["rustls-tls"], default-features = false }
 seal = { path = "seal" }
 serde = { version = "1.0.229", features = ["derive", "std"], default-features = false }
 serde_json = { version = "1.0.154", features = ["std"], default-features = false }

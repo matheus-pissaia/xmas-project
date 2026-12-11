@@ -1,5 +1,6 @@
 pub mod cron;
 pub mod crons;
+pub mod email;
 pub mod messages;
 pub mod outbox;
 
