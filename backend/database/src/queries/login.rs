@@ -82,11 +82,7 @@ pub async fn find_code_by_id(
     let find = crate::schema::login_codes::table
         .filter(crate::schema::login_codes::id.eq(id))
         .select(Code::as_select());
-    let found: Option<Code> = find.load_at_most_one(connection).await?;
-    if let Some(code) = &found {
-        assert_eq!(code.id, id);
-    }
-    Ok(found)
+    find.load_at_most_one(connection).await
 }
 
 pub async fn take_attempt(
@@ -116,15 +112,7 @@ pub async fn take_attempt(
         .filter(crate::schema::login_codes::used_at.is_null())
         .filter(crate::schema::login_codes::expires_at.gt(now));
     let update = diesel::update(one_more).set(crate::schema::login_codes::attempts.eq(next));
-    let taken: Option<Code> =
-        update.returning(Code::as_returning()).get_at_most_one(connection).await?;
-    if let Some(code) = &taken {
-        assert_eq!(code.id, id);
-        assert_eq!(*code.attempts, *next);
-        assert_eq!(code.email, *email);
-        assert!(code.used_at.is_none());
-    }
-    Ok(taken)
+    update.returning(Code::as_returning()).get_at_most_one(connection).await
 }
 
 pub async fn use_code(

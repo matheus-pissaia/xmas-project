@@ -46,47 +46,28 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum EmailError {
-    TooLong,
-    NotAscii,
-    NotAnAddress,
-}
-
-impl std::fmt::Display for EmailError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(match self {
-            Self::TooLong => "is longer than 254 bytes",
-            Self::NotAscii => "holds a character that isn't ASCII",
-            Self::NotAnAddress => "isn't an email address",
-        })
-    }
-}
-
-impl std::error::Error for EmailError {}
-
-pub fn normalize_ascii_email(raw: &str) -> Result<database::types::NonEmptyText, EmailError> {
+pub fn normalize_ascii_email(raw: &str) -> Result<database::types::NonEmptyText, &'static str> {
     let email = raw.trim();
     if email.len() > EMAIL_BYTES_MAX {
-        return Err(EmailError::TooLong);
+        return Err("is longer than 254 bytes");
     }
     if !email.is_ascii() {
-        return Err(EmailError::NotAscii);
+        return Err("holds a character that isn't ASCII");
     }
     if email.bytes().any(|byte| byte.is_ascii_control() || byte == b' ') {
-        return Err(EmailError::NotAnAddress);
+        return Err("isn't an email address");
     }
     let Some((local, domain)) = email.split_once('@') else {
-        return Err(EmailError::NotAnAddress);
+        return Err("isn't an email address");
     };
     if local.is_empty() || domain.contains('@') || !domain.contains('.') {
-        return Err(EmailError::NotAnAddress);
+        return Err("isn't an email address");
     }
     if domain.starts_with('.') || domain.ends_with('.') {
-        return Err(EmailError::NotAnAddress);
+        return Err("isn't an email address");
     }
     database::types::NonEmptyText::try_from(email.to_ascii_lowercase())
-        .map_err(|_| EmailError::NotAnAddress)
+        .map_err(|_| "isn't an email address")
 }
 
 #[must_use]
@@ -289,17 +270,17 @@ mod tests {
     #[test]
     fn what_isn_t_an_ascii_address_is_refused() {
         let refused = |text: &str| crate::login::normalize_ascii_email(text).unwrap_err();
-        assert_eq!(refused(""), crate::login::EmailError::NotAnAddress);
-        assert_eq!(refused("no-at.example.com"), crate::login::EmailError::NotAnAddress);
-        assert_eq!(refused("two@@example.com"), crate::login::EmailError::NotAnAddress);
-        assert_eq!(refused("a@b@example.com"), crate::login::EmailError::NotAnAddress);
-        assert_eq!(refused("@example.com"), crate::login::EmailError::NotAnAddress);
-        assert_eq!(refused("a@nodot"), crate::login::EmailError::NotAnAddress);
-        assert_eq!(refused("a b@example.com"), crate::login::EmailError::NotAnAddress);
-        assert_eq!(refused("é@example.com"), crate::login::EmailError::NotAscii);
+        assert_eq!(refused(""), "isn't an email address");
+        assert_eq!(refused("no-at.example.com"), "isn't an email address");
+        assert_eq!(refused("two@@example.com"), "isn't an email address");
+        assert_eq!(refused("a@b@example.com"), "isn't an email address");
+        assert_eq!(refused("@example.com"), "isn't an email address");
+        assert_eq!(refused("a@nodot"), "isn't an email address");
+        assert_eq!(refused("a b@example.com"), "isn't an email address");
+        assert_eq!(refused("é@example.com"), "holds a character that isn't ASCII");
         assert_eq!(
             refused(&format!("{}@example.com", "a".repeat(250))),
-            crate::login::EmailError::TooLong
+            "is longer than 254 bytes"
         );
     }
 

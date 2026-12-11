@@ -67,18 +67,6 @@ async fn a_malformed_email_is_refused_and_a_good_one_is_accepted() {
 }
 
 #[tokio::test]
-async fn a_request_with_no_peer_address_is_an_internal_error() {
-    let served = crate::testing::Served::start().await.unwrap();
-    let body = serde_json::json!({ "email": "ana@example.com" });
-    let mut asked = request(axum::http::Method::POST, "/auth/code", &body, None);
-    asked.extensions_mut().remove::<handlers::rest::Peer>();
-
-    let response = served.rest(asked).await;
-
-    assert_eq!(response.status(), axum::http::StatusCode::INTERNAL_SERVER_ERROR);
-}
-
-#[tokio::test]
 async fn the_fourth_code_asked_for_in_a_row_is_too_many() {
     let served = crate::testing::Served::start().await.unwrap();
     let body = serde_json::json!({ "email": "ana@example.com" });

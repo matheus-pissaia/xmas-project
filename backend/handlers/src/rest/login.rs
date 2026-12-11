@@ -24,17 +24,6 @@ fn failure_refusal(error: &features::login::Error) -> crate::rest::Refusal {
     }
 }
 
-fn rate_limited() -> crate::rest::Refusal {
-    crate::rest::Refusal::new(
-        axum::http::StatusCode::TOO_MANY_REQUESTS,
-        "too many codes asked for, try again later",
-    )
-}
-
-fn wrong_code() -> crate::rest::Refusal {
-    crate::rest::Refusal::new(axum::http::StatusCode::UNAUTHORIZED, "the code is wrong or expired")
-}
-
 fn signed_out() -> crate::rest::Refusal {
     crate::rest::Refusal::new(axum::http::StatusCode::UNAUTHORIZED, "not signed in")
 }
@@ -45,7 +34,7 @@ struct EmailText(String);
 
 impl crate::parse::FromWire<EmailText> for database::types::NonEmptyText {
     fn from_wire(wire: EmailText) -> Result<Self, String> {
-        features::login::normalize_ascii_email(&wire.0).map_err(|error| error.to_string())
+        features::login::normalize_ascii_email(&wire.0).map_err(str::to_owned)
     }
 }
 
@@ -69,18 +58,14 @@ struct SessionResponse {
 
 fn client_ip(
     state: &crate::state::AppState,
-    peer: Option<axum::Extension<crate::rest::Peer>>,
+    crate::rest::Peer(peer): crate::rest::Peer,
     headers: &axum::http::HeaderMap,
-) -> Result<database::types::NonEmptyText, crate::rest::Refusal> {
-    let Some(axum::Extension(crate::rest::Peer(peer))) = peer else {
-        tracing::error!("a login request arrived with no peer address");
-        return Err(crate::rest::Refusal::internal());
-    };
+) -> database::types::NonEmptyText {
     let lines =
         headers.get_all(features::forwarded::HEADER).iter().map(axum::http::HeaderValue::as_bytes);
     let address = features::forwarded::client_address(peer, lines, &state.trusted_proxies);
     database::types::NonEmptyText::try_from(address.to_string())
-        .map_err(|_| unreachable!("{address}: an address is text"))
+        .unwrap_or_else(|_| unreachable!("{address}: an address is text"))
 }
 
 fn session_token(headers: &axum::http::HeaderMap) -> Option<&str> {
@@ -103,17 +88,20 @@ fn set_cookie(value: &str, max_age_seconds: i64) -> [(axum::http::header::Header
 
 async fn post_code(
     axum::extract::State(state): axum::extract::State<crate::state::AppState>,
-    peer: Option<axum::Extension<crate::rest::Peer>>,
+    axum::Extension(peer): axum::Extension<crate::rest::Peer>,
     headers: axum::http::HeaderMap,
     body: Result<axum::Json<CodeBody>, axum::extract::rejection::JsonRejection>,
 ) -> Result<axum::http::StatusCode, crate::rest::Refusal> {
     let axum::Json(CodeBody { email }) = body?;
     let email = crate::parse::parse!(email)?;
-    let ip = client_ip(&state, peer, &headers)?;
+    let ip = client_ip(&state, peer, &headers);
 
     match features::login::request_code(&state.database, state.cipher.as_ref(), email, ip).await {
         Ok(features::login::RequestOutcome::Sent) => Ok(axum::http::StatusCode::ACCEPTED),
-        Ok(features::login::RequestOutcome::RateLimited) => Err(rate_limited()),
+        Ok(features::login::RequestOutcome::RateLimited) => Err(crate::rest::Refusal::new(
+            axum::http::StatusCode::TOO_MANY_REQUESTS,
+            "too many codes asked for, try again later",
+        )),
         Err(error) => Err(failure_refusal(&error)),
     }
 }
@@ -134,7 +122,10 @@ async fn post_session(
             set_cookie(token.as_str(), database::queries::login::SESSION_LIFETIME.whole_seconds()),
         )),
         Ok(features::login::VerifyOutcome::Wrong | features::login::VerifyOutcome::NoLiveCode) => {
-            Err(wrong_code())
+            Err(crate::rest::Refusal::new(
+                axum::http::StatusCode::UNAUTHORIZED,
+                "the code is wrong or expired",
+            ))
         },
         Err(error) => Err(failure_refusal(&error)),
     }

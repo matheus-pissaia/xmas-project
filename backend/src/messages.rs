@@ -21,21 +21,6 @@ pub static HANDLERS: &[crate::outbox::Handler] = &[
     crate::outbox::Handler::outside::<features::login::CodeRequested>(),
 ];
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum LoginCodeMailError {
-    NotAnId(uuid::Uuid),
-}
-
-impl std::fmt::Display for LoginCodeMailError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotAnId(id) => write!(formatter, "{id} isn't a version 7 uuid"),
-        }
-    }
-}
-
-impl std::error::Error for LoginCodeMailError {}
-
 #[must_use]
 pub fn login_code_email(
     email: &database::types::NonEmptyText,
@@ -62,7 +47,7 @@ impl crate::outbox::Outside for features::login::CodeRequested {
         requested: Self,
     ) -> Result<(), crate::outbox::Error> {
         let code_id = database::types::Uuidv7::try_from(requested.code_id)
-            .map_err(|_| LoginCodeMailError::NotAnId(requested.code_id))?;
+            .map_err(|_| format!("{} isn't a version 7 uuid", requested.code_id))?;
         let pool = context.database.pool();
         let pending = features::login::pending_code(&pool, &*context.cipher, code_id).await?;
         match pending {
